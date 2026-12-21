@@ -1,0 +1,3651 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#233d35">
+<title>スレ帖｜掲示板形式の小説エディタ</title>
+<meta name="description" content="スレッド形式の小説を執筆、推敲、保存するローカルエディタ。">
+<style>
+:root {
+  color-scheme: light;
+  --ink: #233d35;
+  --text: #293c35;
+  --muted: #5f7066;
+  --paper: #fffefa;
+  --line: #d7ded3;
+  --green: #356248;
+  --wash: #e8eee2;
+  --mono: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+  font-family: Inter, 'Hiragino Sans', 'Yu Gothic', Meiryo, sans-serif;
+  color: var(--text);
+  background: #f5f6f0;
+  font-size: 16px;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button,
+select,
+summary {
+  cursor: pointer;
+}
+button {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 0.45rem 0.75rem;
+  min-height: 36px;
+  font-size: 0.875rem;
+  font-weight: 550;
+}
+button:hover {
+  background: #eef2e8;
+  border-color: #97ad99;
+}
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+input,
+select,
+textarea {
+  background: var(--paper);
+  border: 1px solid #bfcbbe;
+  border-radius: 5px;
+  padding: 0.55rem 0.65rem;
+  width: 100%;
+  min-width: 0;
+}
+input,
+select {
+  min-height: 38px;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #707e74;
+}
+textarea {
+  resize: vertical;
+  line-height: 1.7;
+}
+select {
+  appearance: none;
+  padding-right: 1.7rem;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #607368 50%),
+    linear-gradient(135deg, #607368 50%, transparent 50%);
+  background-position:
+    calc(100% - 14px) 52%,
+    calc(100% - 10px) 52%;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+}
+:focus-visible {
+  outline: 3px solid #477557;
+  outline-offset: 2px;
+}
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 1.35rem;
+}
+h2 {
+  font-size: 1.05rem;
+}
+h3 {
+  font-size: 0.92rem;
+}
+small {
+  font-size: 0.77rem;
+  color: var(--muted);
+  line-height: 1.7;
+}
+.sr,
+.clipboardFallback {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+.clipboardFallback {
+  position: fixed;
+}
+[hidden] {
+  display: none !important;
+}
+.top {
+  background: var(--ink);
+  color: #f9fbf4;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 0 clamp(16px, 2.6vw, 44px);
+  min-height: 66px;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 750;
+  letter-spacing: 0.05em;
+  font-size: 1.45rem;
+  white-space: nowrap;
+}
+.logomark {
+  display: grid;
+  place-items: center;
+  width: 35px;
+  height: 35px;
+  border-radius: 8px;
+  background: #dce9a6;
+  color: #233e31;
+  font:
+    italic 800 1.9rem/1 Georgia,
+    serif;
+  padding-right: 3px;
+}
+.brand-sub {
+  font-size: 0.78rem;
+  color: #c6d7c8;
+  padding-left: 17px;
+  border-left: 1px solid #566e61;
+}
+.header-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.header-actions button {
+  background: transparent;
+  color: white;
+  border-color: #6e8377;
+}
+.header-actions button:hover {
+  background: #385345;
+}
+.header-actions #exportBtn {
+  background: #e3edc7;
+  border-color: #e3edc7;
+  color: #233d35;
+}
+#saveStatus {
+  font-size: 0.78rem;
+  color: #e3ebde;
+  margin-right: 10px;
+}
+#saveStatus:before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  background: #bdd297;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+#saveStatus[data-error]:before {
+  background: #ffad83;
+}
+.workspace {
+  display: grid;
+  grid-template-columns: clamp(170px, 16vw, 245px) minmax(0, 1fr) clamp(
+      220px,
+      19vw,
+      285px
+    );
+  max-width: 1820px;
+  margin: auto;
+  min-height: calc(100vh - 66px);
+}
+.sidebar,
+.settings {
+  padding: 31px clamp(13px, 1.45vw, 26px);
+  min-width: 0;
+}
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  background: #eef1e9;
+  border-right: 1px solid var(--line);
+}
+.sidehead,
+.mainhead,
+.composehead,
+.composefoot,
+.outputbar,
+.boardmeta,
+.postbar,
+.toggleline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.count {
+  display: inline-grid;
+  place-items: center;
+  background: #e2e8dc;
+  color: #52694e;
+  border-radius: 5px;
+  min-width: 25px;
+  min-height: 22px;
+  font: 0.78rem var(--mono);
+}
+.newThread {
+  margin: 18px 0 15px;
+  background: #f9fbf4;
+  border: 1px dashed #91a18d;
+  font-size: 0.875rem;
+  color: #39573e;
+}
+.newThread b {
+  margin-right: 3px;
+}
+.threadItem {
+  display: block;
+  text-align: left;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid transparent;
+  background: transparent;
+  margin-bottom: 5px;
+  min-width: 0;
+}
+.threadItem strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.89rem;
+}
+.threadItem.active {
+  background: #dfe8d8;
+  border-color: #b7c8b1;
+  box-shadow: inset 3px 0 #41644b;
+}
+.threadItem small {
+  display: block;
+  margin-top: 6px;
+  font: 0.76rem var(--mono);
+}
+.storage {
+  margin-top: auto;
+  padding: 40px 2px 0;
+  font-size: 0.76rem;
+  color: var(--muted);
+  line-height: 1.8;
+}
+.storage b {
+  font-weight: 600;
+}
+.storage p {
+  margin-top: 4px;
+}
+main {
+  min-width: 0;
+  padding: 27px clamp(17px, 2.5vw, 44px) 42px;
+}
+.mainhead {
+  margin-bottom: 17px;
+}
+.workspace-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.workspace-name i {
+  width: 6px;
+  height: 22px;
+  background: #91a771;
+  border-radius: 2px;
+}
+.tabs {
+  display: flex;
+  background: #e8ece3;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+}
+.tabs button {
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  min-height: 30px;
+  padding: 0.28rem 0.8rem;
+}
+.tabs .selected {
+  background: white;
+  color: var(--ink);
+  box-shadow: 0 1px 4px #22392820;
+}
+.board,
+.composer {
+  border: 1px solid #cdd6c8;
+  background: var(--paper);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.boardheading {
+  position: relative;
+  isolation: isolate;
+  padding: 23px clamp(16px, 2.1vw, 32px) 20px;
+  background: linear-gradient(100deg, #e6edda, #edf1e6);
+  border-bottom: 1px solid #c8d4bf;
+}
+.boardheading:after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 24%;
+  height: 100%;
+  z-index: -1;
+  background: repeating-linear-gradient(
+    127deg,
+    transparent 0 10px,
+    #50694412 10px 11px
+  );
+  mask-image: linear-gradient(90deg, transparent, #000);
+  pointer-events: none;
+}
+.boardlabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #466045;
+  font: 600 0.75rem var(--mono);
+  letter-spacing: 0.12em;
+}
+.thread-icon {
+  font-size: 1rem;
+  letter-spacing: 0;
+  display: grid;
+  place-items: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 4px;
+  border: 1px solid #8aa382;
+}
+.threadTitle {
+  display: block;
+  color: #273e2d;
+  border: 0;
+  background: transparent;
+  font-size: clamp(1.2rem, 2vw, 1.95rem);
+  font-family: 'Yu Mincho', 'Hiragino Mincho ProN', 'Noto Serif CJK JP', serif;
+  font-weight: 700;
+  margin: 8px 0;
+  padding: 4px 0;
+  letter-spacing: 0.018em;
+  text-overflow: ellipsis;
+}
+.boardmeta {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 11px;
+  color: #546752;
+  font-size: 0.79rem;
+  font-variant-numeric: tabular-nums;
+}
+.boardmeta > #stats {
+  border-left: 1px solid #aab9a2;
+  padding-left: 11px;
+}
+#idManager {
+  margin-left: auto;
+  min-height: 32px;
+  background: #f9fcf5;
+  border-color: #b4c6ac;
+  color: var(--green);
+  font-size: 0.84rem;
+}
+#idManager:hover {
+  background: #fff;
+  border-color: var(--green);
+}
+#noteToggle {
+  background: transparent;
+  color: #425a41;
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 0.78rem;
+  min-height: 28px;
+}
+.boardheading label {
+  font-size: 0.82rem;
+}
+#noteBox {
+  margin-top: 9px;
+}
+#noteBox textarea {
+  margin-top: 5px;
+}
+.postbar {
+  padding: 12px clamp(14px, 1.7vw, 25px);
+  border-bottom: 1px solid var(--line);
+  background: #fafbf6;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+}
+.search i {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  border: 1.8px solid currentColor;
+  border-radius: 100%;
+  flex: none;
+}
+.search i:after {
+  content: '';
+  width: 6px;
+  height: 2px;
+  display: block;
+  position: absolute;
+  bottom: -3px;
+  right: -4px;
+  transform: rotate(45deg);
+  background: currentColor;
+}
+.search input {
+  background: transparent;
+  border: 0;
+  padding-left: 0;
+  font-size: 0.875rem;
+  max-width: 410px;
+}
+button.primary {
+  background: var(--green);
+  color: white;
+  border-color: var(--green);
+}
+button.primary:hover {
+  background: #234b34;
+}
+.postbar button {
+  white-space: nowrap;
+}
+#searchState {
+  padding: 6px 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #f0f4e9;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+#searchState button {
+  border: 0;
+  background: transparent;
+  text-decoration: underline;
+}
+.post {
+  padding: 19px clamp(16px, 1.7vw, 28px);
+  border-bottom: 1px solid #e0e5db;
+  scroll-margin: 15px;
+  overflow-wrap: anywhere;
+}
+.post:last-child {
+  border: 0;
+}
+.post:focus {
+  outline: 2px solid #819b61;
+  outline-offset: -2px;
+  background: #f6f8ed;
+}
+.posthead {
+  display: flex;
+  align-items: center;
+  gap: 6px 9px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 0.77rem;
+  font-variant-numeric: tabular-nums;
+}
+.postnum {
+  background: #edf1e6;
+  border-color: #dce4d3;
+  color: #4d6745;
+  min-height: 27px;
+  padding: 2px 6px;
+  font: 600 0.78rem var(--mono);
+  border-radius: 4px;
+}
+.postname {
+  color: #35533c;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+button.postname {
+  min-height: 28px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+}
+button.postname:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.returnPost {
+  font-size: 0.82rem;
+  color: var(--green);
+  background: var(--wash);
+  min-height: 30px;
+  padding: 3px 8px;
+}
+.posttools {
+  display: flex;
+  gap: 2px;
+  margin-left: auto;
+}
+.posttools button,
+.talkButton {
+  min-height: 28px;
+  padding: 1px 6px;
+  font-size: 0.76rem;
+  background: transparent;
+  color: #596b5f;
+  border-color: transparent;
+}
+.posttools button:hover,
+.talkButton:hover {
+  background: #e8eee1;
+  border-color: #bfcaba;
+}
+.postbody {
+  font-size: 1rem;
+  line-height: 1.85;
+  margin: 9px 0 0;
+  white-space: pre-wrap;
+}
+.anchor {
+  color: #3b6540;
+  text-underline-offset: 3px;
+}
+.postIdentity {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+.postIdentity .talkButton {
+  flex: none;
+  border-color: var(--line);
+}
+.postIdentity .talkButton:hover {
+  border-color: #bfcaba;
+}
+.idLink {
+  display: block;
+  min-width: 0;
+  min-height: 28px;
+  padding: 2px 0;
+  color: #495f53;
+  font: 0.8rem/1.5 var(--mono);
+  text-align: left;
+  overflow-wrap: anywhere;
+  background: transparent;
+  border: 0;
+  text-decoration: underline dotted #899e8e;
+  text-underline-offset: 4px;
+}
+.idLink:hover {
+  color: var(--green);
+  text-decoration-style: solid;
+}
+.reading .talkButton {
+  display: block;
+  margin-left: auto;
+}
+.reading .posttools,
+.reading #noteToggle,
+.reading #noteBox {
+  display: none;
+}
+.reading .threadTitle {
+  cursor: default;
+}
+#empty {
+  padding: 28px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.outputbar {
+  padding: 11px 1px 20px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.outputbar > div {
+  display: flex;
+  gap: 4px;
+}
+.outputbar button {
+  background: transparent;
+  padding: 3px 9px;
+  min-height: 30px;
+  font-size: 0.78rem;
+}
+.composer {
+  padding: 20px clamp(16px, 1.7vw, 28px);
+  border-top: 3px solid #769267;
+  scroll-margin: 18px;
+}
+.composehead {
+  margin-bottom: 14px;
+}
+.composehead span,
+.shortcut {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.identity,
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  margin: 10px 0;
+}
+.identity {
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(95px, 0.65fr);
+}
+.identity label {
+  min-width: 0;
+}
+.identity #poster {
+  font-family: var(--mono);
+}
+.idOptions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  margin-bottom: 10px;
+}
+#drawShortcut {
+  padding: 3px 8px;
+  min-height: 32px;
+  color: var(--green);
+  font-size: .82rem;
+  background: #f3f7ed;
+}
+#drawSettings {
+  width: 100%;
+  margin-top: 8px;
+  text-align: left;
+  color: var(--green);
+}
+#drawDialog {
+  width: min(460px, 94vw);
+  max-width: none;
+  max-height: 90dvh;
+  padding: clamp(15px, 4vw, 24px);
+}
+#drawDialog p {
+  color: var(--muted);
+  font-size: .875rem;
+  margin: 8px 0 16px;
+}
+.drawLine, #drawDialog footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.drawLine label {
+  margin-right: auto;
+  font-size: .9rem;
+  font-weight: 600;
+}
+#drawRate { width: 86px; }
+#drawSlider {
+  accent-color: var(--green);
+  margin: 2px 0 10px;
+  padding: 0;
+}
+#drawIds {
+  font: 1rem/1.55 var(--mono);
+  margin-top: 8px;
+  min-height: 90px;
+  max-height: 32vh;
+}
+#drawDialog footer {
+  justify-content: flex-end;
+  padding-top: 12px;
+}
+#drawFeedback {
+  display: block;
+  overflow-wrap: anywhere;
+}
+#drawFeedback.error { color: #923e31; }
+#confirmText { white-space: pre-line; }
+.composer label {
+  font-size: 0.83rem;
+  color: #465b4c;
+}
+.composer label input,
+.composer select {
+  margin-top: 5px;
+  font-size: 0.9rem;
+}
+#body {
+  display: block;
+}
+summary {
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+#advanced {
+  margin: 10px 0;
+  color: var(--muted);
+}
+#advanced summary,
+.idColors summary {
+  padding: 7px 0;
+}
+#advanced p,
+.idColors p {
+  font-size: 0.78rem;
+  line-height: 1.8;
+  margin: 7px 0;
+}
+.composefoot {
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.composefoot > div {
+  margin-left: auto;
+  display: flex;
+  gap: 5px;
+}
+.shortcut {
+  text-align: right;
+  margin-top: 6px;
+}
+.settings {
+  background: #fafbf6;
+  border-left: 1px solid var(--line);
+}
+#settingsPanel > summary {
+  font-size: 1rem;
+  list-style: none;
+}
+.settings section,
+.idColors {
+  border-bottom: 1px solid var(--line);
+  padding: 21px 0;
+}
+.settings h3,
+.settings .sidehead {
+  margin-bottom: 10px;
+}
+.settings .sidehead h3 {
+  margin: 0;
+}
+.settings input,
+.settings select {
+  font-size: 0.85rem;
+}
+.settings input::placeholder {
+  font-size: 0.8rem;
+}
+.textbutton,
+.danger {
+  color: #496647;
+  background: transparent;
+  border: 0;
+  padding-left: 0;
+}
+.danger {
+  margin-top: 15px;
+  color: #925244;
+  font-size: 0.8rem;
+}
+.nameAdd,
+.anonymousRow,
+.colorRow {
+  display: flex;
+  gap: 5px;
+  margin-top: 7px;
+}
+.nameAdd button,
+.anonymousRow button,
+.colorRow button {
+  padding: 3px 8px;
+}
+.colorRow {
+  flex-wrap: wrap;
+}
+.colorRow select {
+  flex: 1;
+}
+.nameRow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border-bottom: 1px solid #e5e9df;
+  padding: 7px 0;
+}
+.nameRow:before {
+  content: '＠';
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: #e8eddc;
+  color: #536e48;
+  font-size: 0.85rem;
+}
+.nameRow:nth-child(even):before {
+  color: #8a6649;
+  background: #f3e8d9;
+}
+.nameInfo {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nameInfo span {
+  font-size: 0.83rem;
+  font-weight: 550;
+}
+.nameRow > button {
+  margin-left: auto;
+  background: transparent;
+  border: 0;
+  color: var(--muted);
+  padding: 2px 7px;
+}
+.nameRow > button:hover {
+  color: #923e31;
+  background: #faeee9;
+}
+#opIdentity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+#opIdentity strong {
+  font-size: 0.88rem;
+}
+.toggleline {
+  font-size: 0.85rem;
+  min-height: 37px;
+}
+.toggleline input {
+  appearance: none;
+  position: relative;
+  min-height: 0;
+  width: 34px;
+  height: 20px;
+  border: 0;
+  border-radius: 99px;
+  background: #bbc5b9;
+  padding: 0;
+  cursor: pointer;
+  flex: none;
+}
+.toggleline input:after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  background: white;
+  border-radius: 50%;
+}
+.toggleline input:checked {
+  background: #537a54;
+}
+.toggleline input:checked:after {
+  left: 17px;
+}
+#toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90vw;
+  z-index: 5;
+  background: var(--ink);
+  color: white;
+  padding: 12px 18px;
+  border-radius: 7px;
+  font-size: 0.875rem;
+  box-shadow: 0 3px 15px #24372b22;
+}
+#toast.error {
+  background: #804a39;
+}
+dialog {
+  max-width: min(400px, 92vw);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 24px;
+  color: var(--text);
+  background: var(--paper);
+}
+dialog p {
+  line-height: 1.8;
+  margin: 15px 0;
+  overflow-wrap: anywhere;
+}
+dialog > div {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+dialog::backdrop {
+  background: #182c2259;
+}
+#idDialog {
+  width: min(520px, 94vw);
+  max-width: none;
+  max-height: 90vh;
+  max-height: 90dvh;
+  padding: 0;
+  box-shadow: 0 18px 70px #172e2230;
+}
+#idForm {
+  display: flex;
+  flex-direction: column;
+  max-height: inherit;
+}
+#idForm header,
+#idForm footer {
+  padding: 18px 22px;
+}
+#idForm header {
+  background: #edf2e7;
+  border-bottom: 1px solid var(--line);
+}
+#idForm header p,
+#idSummary,
+#idEmpty {
+  font-size: 0.87rem;
+  color: var(--muted);
+  line-height: 1.65;
+  margin: 5px 0 0;
+}
+#idRows {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0 22px;
+}
+.idRow {
+  padding: 15px 0;
+  overflow-wrap: anywhere;
+}
+.idRow + .idRow {
+  border-top: 1px solid var(--line);
+}
+.idRow label {
+  font-size: 0.94rem;
+  font-weight: 650;
+}
+.idRow small {
+  display: block;
+  margin: 3px 0 7px;
+}
+.idControls,
+#idForm footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.idControls input {
+  font-family: var(--mono);
+}
+.idControls button,
+#idForm footer button {
+  flex: none;
+  min-height: 40px;
+}
+.idRow.changed input {
+  background: #f3f8ec;
+  border-color: #709561;
+}
+.restoreId {
+  max-width: 100%;
+  padding: 4px 0;
+  background: transparent;
+  border: 0;
+  color: var(--green);
+  font-size: 0.82rem;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.idRow:not(.changed) .restoreId {
+  display: none;
+}
+.idRow input[aria-invalid="true"] {
+  background: #fff7f4;
+  border-color: #a5503d;
+}
+#idEmpty {
+  margin: 18px 0;
+}
+#idForm footer {
+  flex-wrap: wrap;
+  border-top: 1px solid var(--line);
+  justify-content: flex-end;
+  padding-block: 14px;
+}
+#idSummary {
+  margin: 0 auto 0 0;
+  font-size: 0.82rem;
+}
+#idSummary.error {
+  width: 100%;
+  color: #973e2a;
+}
+@media (max-width: 1150px) {
+  .workspace {
+    grid-template-columns: 170px minmax(0, 1fr) 220px;
+  }
+  main {
+    padding-inline: 16px;
+  }
+  .sidebar,
+  .settings {
+    padding-inline: 13px;
+  }
+}
+@media (max-width: 960px) {
+  .workspace {
+    grid-template-columns: 170px minmax(0, 1fr);
+  }
+  .sidebar {
+    grid-row: span 2;
+  }
+  .settings {
+    grid-column: 2;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 16px 22px;
+  }
+  #settingsPanel > summary {
+    list-style: revert;
+  }
+  main {
+    padding-bottom: 20px;
+  }
+}
+@media (max-width: 690px) {
+  .top {
+    gap: 8px;
+    padding: 11px 13px;
+    flex-wrap: wrap;
+    min-height: 60px;
+  }
+  .brand-sub {
+    display: none;
+  }
+  .brand {
+    font-size: 1.12rem;
+  }
+  .logomark {
+    width: 29px;
+    height: 29px;
+    font-size: 1.5rem;
+  }
+  .header-actions {
+    gap: 5px;
+  }
+  .header-actions button {
+    font-size: 0.78rem;
+    padding: 5px 8px;
+  }
+  #saveStatus {
+    font-size: 0.72rem;
+    margin: 0;
+  }
+  .workspace {
+    display: block;
+  }
+  .sidebar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 9px;
+    padding: 12px 15px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .sidebar .sidehead {
+    justify-content: flex-start;
+  }
+  .sidebar .sidehead h2 {
+    font-size: 0.86rem;
+  }
+  .newThread {
+    margin: 0;
+    min-height: 32px;
+    padding: 3px 9px;
+    font-size: 0.8rem;
+  }
+  #threadList {
+    display: flex;
+    gap: 7px;
+    grid-column: 1/-1;
+    overflow: auto;
+  }
+  .threadItem {
+    min-width: 120px;
+    width: auto;
+    max-width: 210px;
+    flex: none;
+    margin: 0;
+    padding: 7px 10px;
+  }
+  .threadItem small {
+    display: none;
+  }
+  .threadItem strong {
+    font-size: 0.8rem;
+  }
+  .storage {
+    display: none;
+  }
+  main {
+    padding: 16px 11px;
+  }
+  .mainhead {
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: 1.12rem;
+  }
+  .boardheading {
+    padding: 16px;
+  }
+  .postbar {
+    padding: 8px 12px;
+    gap: 5px;
+  }
+  .search {
+    gap: 8px;
+  }
+  .search input {
+    font-size: 0.82rem;
+  }
+  .postbar button {
+    padding: 5px 8px;
+    font-size: 0.78rem;
+  }
+  .post {
+    padding: 15px;
+  }
+  .posthead {
+    gap: 4px 7px;
+  }
+  .posttools {
+    gap: 0;
+  }
+  .posttools button {
+    min-width: 28px;
+  }
+  .postbody {
+    font-size: 1rem;
+  }
+  .fields {
+    grid-template-columns: 1fr;
+  }
+  .identity {
+    grid-template-columns: minmax(0, 1fr) minmax(85px, 0.5fr);
+  }
+  .identity label:first-child {
+    grid-column: 1 / -1;
+  }
+  .identity select,
+  .identity input,
+  .search input {
+    font-size: 1rem;
+  }
+  .boardmeta {
+    gap: 7px;
+  }
+  #idManager,
+  #noteToggle {
+    padding-inline: 6px;
+  }
+  #idForm header,
+  #idForm footer,
+  #idRows {
+    padding-inline: 15px;
+  }
+  #idSummary {
+    width: 100%;
+  }
+  .outputbar {
+    gap: 2px;
+  }
+  .outputbar button {
+    padding: 4px 6px;
+  }
+  .outputbar > span {
+    font-size: 0.74rem;
+  }
+  .settings {
+    padding: 18px;
+  }
+  .header-actions #saveStatus {
+    max-width: 6em;
+  }
+  .composefoot button {
+    font-size: 0.8rem;
+  }
+  .posthead .posttools {
+    flex-wrap: wrap;
+  }
+  .threadTitle {
+    font-size: 1.2rem;
+  }
+  .composefoot {
+    gap: 6px;
+  }
+}
+@media (max-width: 370px) {
+  .header-actions {
+    flex-wrap: wrap;
+  }
+  #saveStatus {
+    display: block;
+    font-size: 0.7rem;
+  }
+  .postbar {
+    flex-wrap: wrap;
+  }
+  .postbar .search {
+    min-width: 145px;
+  }
+  .tabs button {
+    padding-inline: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    scroll-behavior: auto !important;
+  }
+}
+#pager{display:flex;justify-content:center;align-items:center;gap:14px;padding:12px;border-top:1px solid var(--line);font-size:.85rem}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logomark" aria-hidden="true">#</span>スレ帖</div>
+  <span class="brand-sub">掲示板形式の小説エディタ</span>
+  <div class="header-actions"><span id="saveStatus" role="status">読み込み中</span><button id="importBtn">読み込む</button><button id="exportBtn">HTML保存</button></div>
+</header>
+<div class="workspace" id="workspace" inert>
+<aside class="sidebar">
+  <div class="sidehead"><h2>スレッド一覧</h2><span class="count" id="threadCount"></span></div>
+  <button id="newThread" class="newThread"><b aria-hidden="true">＋</b> 新規スレッド</button>
+  <nav id="threadList" aria-label="スレッド一覧"></nav>
+  <div class="storage"><b>端末内の作業スペース</b><p>原稿はこのブラウザに自動保存。<br>別の端末へは「HTML保存」で。</p></div>
+</aside>
+<main>
+  <div class="mainhead"><div class="workspace-name"><i aria-hidden="true"></i><h1>執筆室</h1></div><div class="tabs" aria-label="表示モード"><button id="editMode">執筆</button><button id="previewMode">プレビュー</button></div></div>
+  <section class="board" aria-label="現在のスレッド">
+    <header class="boardheading"><div class="boardlabel"><span class="thread-icon" aria-hidden="true">#</span><span id="threadNumber"></span></div>
+    <label for="title" class="sr">スレッドタイトル</label><input id="title" class="threadTitle" maxlength="200" placeholder="スレッドタイトルを入力">
+    <div class="boardmeta">
+      <span id="postCount"></span><span id="stats"></span>
+      <button id="idManager" aria-haspopup="dialog">IDを変更</button>
+      <button id="noteToggle" aria-expanded="false" aria-controls="noteBox">執筆メモ</button>
+    </div>
+    <div id="noteBox" hidden><label for="note">執筆メモ <small>原稿の出力対象外</small></label><textarea id="note" rows="2" maxlength="10000"></textarea></div></header>
+    <div class="postbar"><label class="search"><i aria-hidden="true"></i><span class="sr">レスを検索</span><input type="search" id="search" placeholder="本文・名前・ID・番号で検索"></label><button id="goCompose" class="primary">＋ レスを書く</button></div>
+    <div id="searchState" hidden><span id="foundCount" role="status"></span><button id="clearFilter">検索を解除</button></div>
+    <div id="posts"></div><p id="empty" hidden></p><nav id="pager" hidden aria-label="レスのページ"><button id="prevPage">前のページ</button><span id="pageCount"></span><button id="nextPage">次のページ</button></nav>
+  </section>
+  <div class="outputbar"><span>原稿の出力</span><div><button id="copyText">本文コピー</button><button id="copyRanges" title="各レスをハーメルン用の範囲タグで囲んでコピー">《id》コピー</button><button id="txtExport">TXT保存</button></div></div>
+  <section id="composer" class="composer">
+    <div class="composehead"><h2 id="composeTitle">レスを書く</h2><span id="draftCount">0 文字</span></div>
+    <div class="identity">
+      <label>投稿者<select id="author"></select></label>
+      <label>投稿者ID<input id="poster" maxlength="100" placeholder="自動生成" autocomplete="off" spellcheck="false" autocapitalize="off" aria-describedby="idHint"></label>
+      <label>レス番号<input id="resNumber" type="number" min="1" max="999999999" step="1"></label>
+    </div>
+    <div class="idOptions">
+      <small id="idHint"></small>
+      <button id="drawShortcut" aria-haspopup="dialog">名無しID抽選</button>
+    </div>
+    <label class="sr" for="body">レス本文</label><textarea id="body" rows="5" maxlength="200000" placeholder="ここにレスの本文を入力…"></textarea>
+    <details id="advanced"><summary>投稿の詳細設定</summary><div class="fields">
+      <label>メール欄<input id="mail" maxlength="100" placeholder="sage（任意）"></label>
+      <label>投稿日時<input id="postDate" maxlength="100"></label><label>レス番号の増加幅<input id="stepMax" type="number" min="0" max="1000000" step="any"></label>
+      <label>日時の最大増加量（秒）<input id="timeMax" type="number" min="0" max="31536000" step="1"></label><label>次の投稿までの秒数<input id="timeSeconds" type="number" step="1"></label>
+    </div><p id="numberHint"></p><p>秒数は最大増加量の10〜100%から抽選します。最大増加量を0にすると日時を固定できます。</p></details>
+    <div class="composefoot"><button id="insertReply">直前のレスに返信</button><div><button id="cancelEdit" hidden>編集をやめる</button><button id="submitPost" class="primary">書き込む</button></div></div><p class="shortcut">Ctrl / ⌘ + Enter で書き込み</p>
+  </section>
+</main>
+<aside class="settings"><details open id="settingsPanel"><summary><span>執筆設定</span></summary>
+<section><h3>名無しの名前</h3><label class="sr" for="anonymous">名無しの初期値</label><input id="anonymous" maxlength="100" placeholder="名無しの住人"><div id="anonymousList"></div><button id="addAnonymous" class="textbutton">＋ 名前を追加</button></section>
+<section>
+  <h3>名無しID抽選</h3>
+  <small>全スレッド共通</small>
+  <button id="drawSettings" aria-haspopup="dialog">IDを登録</button>
+</section>
+<section>
+  <div id="opIdentity" hidden></div>
+  <div class="sidehead"><h3>コテハン帳</h3><span id="nameCount" class="count"></span></div>
+  <div id="nameList"></div>
+  <form id="nameForm" class="nameAdd">
+    <label class="sr" for="newName">登録するコテハン</label>
+    <input id="newName" placeholder="コテハンを追加" maxlength="100">
+    <button aria-label="コテハンを登録">＋</button>
+  </form>
+</section>
+<section><h3>原稿の表示</h3><label class="toggleline">投稿日時<input id="showDate" type="checkbox" role="switch"></label><label class="toggleline">投稿者ID<input id="showId" type="checkbox" role="switch"></label><label class="toggleline">スレ主のIDを赤にする<input id="highlightOpId" type="checkbox" role="switch"></label><small>コピー・TXT保存にも反映します。</small></section>
+<details class="idColors" id="idColorPanel"><summary>投稿者ごとの色設定</summary><p>ハーメルンの色タグに対応。個別の指定色を優先します。</p><div id="idColorList"></div><button id="addIdColor">＋ IDを追加</button><label class="toggleline" id="colorNameLine" hidden>名前に色を付ける<input id="colorName" type="checkbox" role="switch"></label></details>
+<button id="deleteThread" class="danger">このスレッドを削除</button></details></aside>
+</div>
+<input id="importFile" type="file" accept=".html,.htm,text/html" hidden>
+<div id="toast" role="status" hidden></div>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle" aria-describedby="confirmText"><h2 id="confirmTitle">操作の確認</h2><p id="confirmText"></p><div><button id="confirmNo" autofocus>キャンセル</button><button id="confirmYes" class="primary">実行する</button></div></dialog>
+<dialog id="drawDialog" aria-labelledby="drawTitle" aria-describedby="drawGuide">
+  <form id="drawForm">
+    <h2 id="drawTitle">名無しID抽選</h2>
+    <p id="drawGuide">全スレッド共通です。名無しのIDが空欄のとき、しばらく投稿していないIDほど当たりやすくなります。</p>
+    <div class="drawLine">
+      <label for="drawRate">登録IDを使う確率</label>
+      <input id="drawRate" type="number" min="0" max="100" step="any" required inputmode="decimal">％
+    </div>
+    <input id="drawSlider" type="range" min="0" max="100" step="any" aria-label="登録IDを使う確率（％）">
+    <div class="drawLine">
+      <label for="drawIds">登録ID（1行に1件）</label>
+      <button type="button" id="generateDrawId">＋ 自動生成</button>
+    </div>
+    <textarea id="drawIds" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5" placeholder="IDを入力、またはまとめて貼り付け" aria-describedby="drawFeedback"></textarea>
+    <small id="drawFeedback" role="status"></small>
+    <p>抽選に外れたときや、連投を避けると候補がなくなるときは、新しいIDを生成します。登録を外すには該当の行を削除してください。</p>
+    <footer>
+      <button type="button" id="cancelDraw">キャンセル</button>
+      <button type="submit" class="primary" id="saveDraw">設定を保存</button>
+    </footer>
+  </form>
+</dialog>
+<dialog id="idDialog" aria-labelledby="idTitle" aria-describedby="idGuide">
+  <form id="idForm">
+    <header>
+      <h2 id="idTitle">投稿者IDを変更</h2>
+      <p id="idGuide">新しいIDを入力するか「自動生成」を押してください。複数人をまとめて変更できます。</p>
+    </header>
+    <div id="idRows"></div>
+    <footer>
+      <span id="idSummary" role="status"></span>
+      <button type="button" id="cancelIds">キャンセル</button>
+      <button type="submit" id="applyIds" class="primary">変更を反映</button>
+    </footer>
+  </form>
+</dialog>
+<script id="studio-script">
+const formats = [
+  ['gz', 'gzip'],
+  ['df', 'deflate'],
+  ['dr', 'deflate-raw']
+];
+const MAX = 8 * 1024 * 1024;
+const COLOR_TAGS = [
+  ['red', '赤'],
+  ['blue', '青'],
+  ['green', '緑'],
+  ['orange', '橙'],
+  ['purple', '紫'],
+  ['pink', 'ピンク'],
+  ['gold', '金'],
+  ['black', '黒'],
+  ['gray', '灰'],
+  ['brown', '茶'],
+  ['darkred', '濃い赤'],
+  ['darkblue', '濃い青'],
+  ['darkgreen', '濃い緑'],
+  ['darkorange', '濃い橙'],
+  ['darkgray', '濃い灰'],
+  ['white', '白'],
+  ['transparent', '透明']
+];
+const NUMBER_LIMIT = 999999999,
+  STEP_LIMIT = 1000000;
+const TIME_SECONDS_LIMIT = 31536000;
+const DRAW_ID_LIMIT = 200;
+const HISTORY_LIMIT = DRAW_ID_LIMIT * 2;
+const fail = () => {
+  throw new Error('保存データが破損しているか、対応していない形式です。');
+};
+const str = (s, n = 200000) => typeof s === 'string' && s.length <= n;
+function validate(s) {
+  if (s?.drawRate !== undefined &&
+      (!Number.isFinite(s.drawRate) || s.drawRate < 0 || s.drawRate > 100)) fail();
+  if (s?.drawIds !== undefined &&
+      (!Array.isArray(s.drawIds) || s.drawIds.length > DRAW_ID_LIMIT ||
+       !s.drawIds.every(id => str(id, 100) && id.trim() && id === id.trim() && !/[\r\n]/.test(id)) ||
+       new Set(s.drawIds).size !== s.drawIds.length)) fail();
+  if (s?.recentPosts !== undefined &&
+      (!Array.isArray(s.recentPosts) || s.recentPosts.length > HISTORY_LIMIT ||
+       !s.recentPosts.every(ref => Array.isArray(ref) && ref.length === 2 &&
+         ref.every(id => str(id, 100))))) fail();
+  if (
+    !s ||
+    !str(s.anonymous, 100) ||
+    !Array.isArray(s.names) ||
+    s.names.length > 200 ||
+    !s.names.every((n) => str(n, 100) && n.trim()) ||
+    !Array.isArray(s.threads) ||
+    !s.threads.length ||
+    s.threads.length > 200 ||
+    !str(s.active, 100) ||
+    typeof s.showDate !== 'boolean' ||
+    typeof s.showId !== 'boolean' ||
+    typeof s.preview !== 'boolean'
+  )
+    fail();
+  if (
+    s.anonymousNames !== undefined &&
+    (!Array.isArray(s.anonymousNames) ||
+      s.anonymousNames.length > 200 ||
+      !s.anonymousNames.every(
+        (a) =>
+          a &&
+          str(a.id, 100) &&
+          a.id &&
+          str(a.name, 100) &&
+          typeof a.active === 'boolean'
+      ) ||
+      new Set(s.anonymousNames.map((a) => a.id)).size !==
+        s.anonymousNames.length)
+  )
+    fail();
+  if (s.timeRandomMode !== undefined && s.timeRandomMode !== 'seconds-range-v1')
+    fail();
+  if (s.highlightOpId !== undefined && typeof s.highlightOpId !== 'boolean')
+    fail();
+  if (s.colorName !== undefined && typeof s.colorName !== 'boolean') fail();
+  if (
+    s.idColors !== undefined &&
+    (!Array.isArray(s.idColors) ||
+      s.idColors.length > 200 ||
+      !s.idColors.every(
+        (x) =>
+          x &&
+          str(x.id, 100) &&
+          typeof x.color === 'string' &&
+          (COLOR_TAGS.some(([tag]) => tag === x.color) ||
+            /^#[0-9a-fA-F]{6}$/.test(x.color))
+      ))
+  )
+    fail();
+  if (s.newNameDraft !== undefined && !str(s.newNameDraft, 100)) fail();
+  if (
+    s.editingId !== undefined &&
+    s.editingId !== null &&
+    !str(s.editingId, 100)
+  )
+    fail();
+  if (s.talking !== undefined && typeof s.talking !== 'boolean') fail();
+  if (
+    s.nameIds !== undefined &&
+    (!Array.isArray(s.nameIds) ||
+      s.nameIds.length > 10000 ||
+      !s.nameIds.every(
+        (p) =>
+          Array.isArray(p) &&
+          p.length === 2 &&
+          str(p[0], 100) &&
+          p[0].trim() &&
+          str(p[1], 100) &&
+          p[1].trim()
+      ) ||
+      new Set(s.nameIds.map((p) => p[0])).size !== s.nameIds.length)
+  )
+    fail();
+  const ids = new Set();
+  for (const t of s.threads) {
+    if (
+      !t ||
+      !str(t.id, 100) ||
+      ids.has(t.id) ||
+      !str(t.title, 200) ||
+      !str(t.note, 10000) ||
+      !Array.isArray(t.posts) ||
+      t.posts.length > 10000 ||
+      !t.draft
+    )
+      fail();
+    ids.add(t.id);
+    const pids = new Set();
+    if (
+      t.editId != null &&
+      (!str(t.editId, 100) || !t.posts.some((p) => p.id === t.editId))
+    )
+      fail();
+    for (const p of [
+      ...t.posts,
+      t.draft,
+      ...(t.composition ? [t.composition] : [])
+    ]) {
+      if (
+        !p ||
+        !str(p.id, 100) ||
+        !str(p.name, 100) ||
+        !str(p.body) ||
+        !str(p.date, 100) ||
+        !str(p.poster, 100) ||
+        !str(p.mail, 100) ||
+        (p.anonId !== undefined && !str(p.anonId, 100))
+      )
+        fail();
+      if (p !== t.draft && p !== t.composition) {
+        if (pids.has(p.id)) fail();
+        pids.add(p.id);
+      }
+    }
+  }
+  for (const t of s.threads) {
+    const nums = new Set();
+    for (const p of t.posts)
+      if (p.number !== undefined) {
+        if (
+          !Number.isInteger(p.number) ||
+          p.number < 1 ||
+          p.number > NUMBER_LIMIT ||
+          nums.has(p.number)
+        )
+          fail();
+        nums.add(p.number);
+      }
+    for (const draft of [t.draft, t.composition].filter(Boolean))
+      for (const k of ['number', 'stepMax', 'timeMax', 'timeSeconds'])
+        if (draft[k] !== undefined && !str(draft[k], 32)) fail();
+  }
+  if (!ids.has(s.active)) fail();
+  return structuredClone(s);
+}
+function randomPoster() {
+  return b64(crypto.getRandomValues(new Uint8Array(6)));
+}
+
+// References stay valid when an ID or a post number changes. Deleted posts
+// simply drop out of the draw history.
+function recentPosters(workspace, thread, position) {
+  const windowSize = Math.min(HISTORY_LIMIT, 2 * workspace.drawIds.length);
+  const threads = new Map(workspace.threads.map(t => [t.id, t]));
+  const recent = [];
+  const seen = new Set();
+  for (let i = workspace.recentPosts.length - 1; i >= 0 && recent.length < windowSize; i--) {
+    const [threadId, postId] = workspace.recentPosts[i];
+    const post = threads.get(threadId)?.posts.findLast(p => p.id === postId);
+    if (post) {
+      recent.push(post.poster);
+      seen.add(post);
+    }
+  }
+  // Older manuscripts have no cross-thread posting order.
+  for (let i = position - 1; i >= 0 && recent.length < windowSize; i--) {
+    const post = thread.posts[i];
+    if (!seen.has(post)) recent.push(post.poster);
+  }
+  return recent;
+}
+
+function drawAnonymousId(workspace, thread, position, random = Math.random) {
+  const pool = workspace.drawIds;
+  const neighbors = new Set([thread.posts[position - 1]?.poster, thread.posts[position]?.poster]);
+  if (pool.length && random() * 100 < workspace.drawRate) {
+    const recent = recentPosters(workspace, thread, position);
+    const last = new Map();
+    recent.forEach((id, index) => {
+      if (!last.has(id)) last.set(id, index);
+    });
+    const candidates = pool.filter(id => !neighbors.has(id) && id !== recent[0]);
+    if (candidates.length) {
+      // A quadratic cooldown gives recently used IDs a chance, with equal
+      // weights again after two pool rotations.
+      const horizon = 2 * pool.length;
+      const weights = candidates.map(id => {
+        const distance = last.has(id) ? last.get(id) + 1 : horizon;
+        return (distance / horizon) ** 2;
+      });
+      let ticket = random() * weights.reduce((sum, weight) => sum + weight, 0);
+      for (let i = 0; i < candidates.length; i++) {
+        ticket -= weights[i];
+        if (ticket < 0) return candidates[i];
+      }
+      return candidates.at(-1);
+    }
+  }
+  let fresh;
+  do {
+    fresh = randomPoster();
+  } while (neighbors.has(fresh) || pool.includes(fresh));
+  return fresh;
+}
+// Older saves did not have a name/ID table. Reuse the first existing ID for
+// each named character, then apply that identity consistently across threads.
+function normalizeIdentities(s) {
+  if (s.anonymousNames === undefined) s.anonymousNames = [];
+  s.drawIds ??= [];
+  s.drawRate ??= 50;
+  s.recentPosts ??= [];
+  const legacy = s.nameIds === undefined,
+    ids = new Map(s.nameIds || []);
+  if (legacy)
+    for (const t of s.threads)
+      if (!t.draft.name && !t.draft.body) t.draft.poster = '';
+  for (const t of s.threads)
+    for (const p of [...t.posts, t.draft])
+      if (p.name && !ids.has(p.name) && p.poster.trim())
+        ids.set(p.name, p.poster.trim());
+  for (const name of s.names) if (!ids.has(name)) ids.set(name, randomPoster());
+  for (const t of s.threads)
+    for (const p of [...t.posts, t.draft])
+      if (p.name) {
+        if (!ids.has(p.name)) ids.set(p.name, randomPoster());
+        if (p !== t.draft || legacy) p.poster = ids.get(p.name);
+      }
+  s.nameIds = [...ids];
+  return s;
+}
+function namedId(name) {
+  const saved = state.nameIds.find(([key]) => key === name);
+  if (saved) return saved[1];
+  const id = randomPoster();
+  state.nameIds.push([name, id]);
+  return id;
+}
+function firstPost(thread) {
+  return thread.posts.find((post) => post.number === 1);
+}
+
+// Resolve owners once, before changing any IDs. This also handles swaps.
+function collectIdentities(selected) {
+  const thread = active();
+  const first = firstPost(thread);
+  const op = first || (!editing && Number(thread.draft.number) === 1 ? thread.draft : null);
+  const saved = new Map(state.nameIds);
+  const people = [];
+  const named = new Map();
+  const anonymous = new Map();
+  const sharedIds = new Set(state.drawIds);
+  const owners = new Map();
+
+  function register(person) {
+    const name = person.name;
+    const before = name ? saved.get(name) : person.poster;
+    const table = name ? named : anonymous;
+    const key = name || before;
+    if (!table.has(key)) {
+      const row = {
+        name, before, posts: [], drafts: [],
+        label: name || displayName(state, person),
+        isOp: person === op
+      };
+      people.push(row);
+      table.set(key, row);
+    }
+    return table.get(key);
+  }
+  function reserve(id, owner) {
+    if (!id) return;
+    if (!owners.has(id)) owners.set(id, new Set());
+    owners.get(id).add(owner);
+  }
+  if (op) register(op);
+  const focused = selected ? register(selected) : null;
+  for (const name of state.names) register({ name });
+  for (const row of people) reserve(row.before, row);
+  for (const id of sharedIds) reserve(id, anonymous.get(id));
+
+  for (const t of state.threads) {
+    const identify = (p) => {
+      if (p.name) return named.get(p.name);
+      if (sharedIds.has(p.poster) || (t === thread && (p.poster || p === op)))
+        return anonymous.get(p.poster);
+    };
+    for (const post of t.posts) {
+      const row = identify(post);
+      if (row) row.posts.push(post);
+      // An unlisted owner still reserves its ID and any custom color.
+      reserve(post.poster, row);
+    }
+    for (const draft of [t.draft, t.composition]) {
+      if (!draft) continue;
+      const row = identify(draft);
+      if (row && (!draft.poster || draft.poster === row.before || draft === op)) {
+        row.drafts.push(draft);
+      }
+    }
+  }
+  return { people, focused, owners, op };
+}
+
+function planIdChanges(book, changes) {
+  const usedOutside = (id) =>
+    Array.from(book.owners.get(id) || []).some((owner) => !changes.has(owner));
+  const requested = new Set();
+  const previous = new Set();
+  for (const [row, id] of changes) {
+    if (!id || id.length > 100 || /[\r\n]/.test(id))
+      return { row, error: 'IDは空白以外の文字を含む100文字以内で入力してください。' };
+    if (requested.has(id) || usedOutside(id))
+      return { row, error: '「' + id + '」は別の投稿者が使用中です。別のIDを指定してください。' };
+    requested.add(id);
+    previous.add(row.before);
+  }
+  // A color shared with another thread must stay available under the old ID.
+  const colors = state.idColors.filter(({ id }) =>
+    !id.trim() || !previous.has(id.trim()) || usedOutside(id.trim())
+  );
+  for (const [row, id] of changes) {
+    const old = row.before && state.idColors.find((entry) => entry.id.trim() === row.before);
+    if (old && !colors.some((entry) => entry.id.trim() === id)) {
+      colors.push({ id, color: old.color });
+    }
+  }
+  if (colors.length > 200)
+    return { error: '色設定が上限の200件を超えます。不要な色設定を削除してください。' };
+  return { changes, colors };
+}
+
+function applyIdChanges(plan) {
+  const ids = new Map(state.nameIds);
+  const renamed = new Map();
+  const filter = searchedId();
+  for (const [row, id] of plan.changes) {
+    if (filter && filter === row.before) $('search').value = 'ID:' + id;
+    if (row.name) ids.set(row.name, id);
+    else if (row.before) renamed.set(row.before, id);
+    for (const post of row.posts) post.poster = id;
+    for (const draft of row.drafts) draft.poster = id;
+  }
+  state.nameIds = [...ids];
+  state.drawIds = state.drawIds.map(id => renamed.get(id) ?? id);
+  state.idColors = plan.colors;
+}
+
+function idScope(row) {
+  if (row.name) return '全スレッドの同じコテハン';
+  if (state.drawIds.includes(row.before)) return '全スレッドの同じ名無しIDと抽選設定';
+  if (!row.posts.length) return 'このスレッドの最初の下書き';
+  return 'このスレッドで同じIDを使う名無し';
+}
+function postNumber(p, index) {
+  return p.number ?? index + 1;
+}
+function latestNumber(t) {
+  return t.posts.reduce((n, p, i) => Math.max(n, postNumber(p, i)), 0);
+}
+function nextNumber(t, stepMax = 1, random = Math.random) {
+  if (!Number.isFinite(stepMax) || stepMax <= 0 || stepMax > STEP_LIMIT)
+    throw new Error(
+      'レス番号ランダム増加量は0より大きく' +
+        STEP_LIMIT +
+        '以下の数値を入力してください（小数可）。'
+    );
+  // A uniform draw over [0, stepMax) gives each whole-number bucket weight 1
+  // and the last bucket exactly the fractional weight (e.g. 2.5: 1:1:0.5).
+  const step = 1 + Math.floor(random() * stepMax);
+  return Math.min(NUMBER_LIMIT, latestNumber(t) + step);
+}
+function normalizeNumbering(s) {
+  if (s.highlightOpId === undefined) s.highlightOpId = true;
+  if (s.idColors === undefined) s.idColors = [];
+  if (s.colorName === undefined) s.colorName = false;
+  const migrateTime = s.timeRandomMode !== 'seconds-range-v1';
+  for (const t of s.threads) {
+    const used = new Set(
+      t.posts.filter((p) => p.number !== undefined).map((p) => p.number)
+    );
+    t.posts.forEach((p, i) => {
+      if (p.number === undefined) {
+        let n = i + 1;
+        while (used.has(n)) n++;
+        p.number = n;
+        used.add(n);
+      }
+    });
+    if (t.draft.number === undefined) t.draft.number = String(nextNumber(t));
+    if (t.draft.stepMax === undefined) t.draft.stepMax = '1.4';
+    if (migrateTime || t.draft.timeMax === undefined) t.draft.timeMax = '60';
+    if (migrateTime || t.draft.timeSeconds === undefined)
+      t.draft.timeSeconds = String(randomTimeSeconds(Number(t.draft.timeMax)));
+  }
+  s.timeRandomMode = 'seconds-range-v1';
+  return s;
+}
+function randomTimeSeconds(max, random = Math.random) {
+  if (!Number.isInteger(max) || max < 0 || max > TIME_SECONDS_LIMIT)
+    throw new Error(
+      '日時番号ランダム増加量は0〜' +
+        TIME_SECONDS_LIMIT +
+        'の整数を入力してください。'
+    );
+  const min = Math.ceil(max / 10);
+  return min + Math.floor(random() * (max - min + 1));
+}
+function formatPostDate(date) {
+  const pad = (n) => String(n).padStart(2, '0');
+  return (
+    String(date.getFullYear()).padStart(4, '0') +
+    '/' +
+    pad(date.getMonth() + 1) +
+    '/' +
+    pad(date.getDate()) +
+    '(' +
+    '日月火水木金土'[date.getDay()] +
+    ') ' +
+    pad(date.getHours()) +
+    ':' +
+    pad(date.getMinutes()) +
+    ':' +
+    pad(date.getSeconds())
+  );
+}
+function parsePostDate(text) {
+  const m = text
+    .trim()
+    .match(
+      /^(\d{4,6})[\/-](\d{1,2})[\/-](\d{1,2})(?:[（(][日月火水木金土][）)])?[ T](\d{1,2}):(\d{2}):(\d{2})$/
+    );
+  if (!m)
+    throw new Error(
+      '日時は「2026/10/19(月) 12:00:00」の形式で入力してください。日時を進めない場合は秒数を0にできます。'
+    );
+  const [year, month, day, hour, minute, second] = m.slice(1).map(Number),
+    date = new Date(0);
+  date.setFullYear(year, month - 1, day);
+  date.setHours(hour, minute, second, 0);
+  if (
+    !Number.isFinite(date.getTime()) ||
+    year !== date.getFullYear() ||
+    month !== date.getMonth() + 1 ||
+    day !== date.getDate() ||
+    hour !== date.getHours() ||
+    minute !== date.getMinutes() ||
+    second !== date.getSeconds()
+  )
+    throw new Error('存在しない日時です。日付と時刻を確認してください。');
+  return date;
+}
+function advancePostDate(text, seconds) {
+  if (!Number.isInteger(seconds) || seconds < 0 || seconds > TIME_SECONDS_LIMIT)
+    throw new Error('日時の増加量は有効な整数で入力してください。');
+  if (seconds === 0) return text;
+  const date = parsePostDate(text);
+  date.setTime(date.getTime() + seconds * 1000);
+  if (!Number.isFinite(date.getTime()))
+    throw new Error(
+      '日時の増加量が大きすぎます。秒数またはランダム増加量を小さくしてください。'
+    );
+  return formatPostDate(date);
+}
+function threadOpId(s, t) {
+  if (s.highlightOpId === false) return null;
+  const first = firstPost(t);
+  return first?.poster?.trim() ? first.poster : null;
+}
+function postColor(s, t, p, op = threadOpId(s, t)) {
+  const entry = (s.idColors || []).find(
+    (x) => x.id.trim() && x.id.trim() === p.poster
+  );
+  return entry ? entry.color : op !== null && p.poster === op ? 'red' : null;
+}
+function displayName(s, p) {
+  return (
+    p.name ||
+    (p.anonId
+      ? (s.anonymousNames || []).find((a) => a.id === p.anonId)?.name
+      : s.anonymous) ||
+    '名無し'
+  );
+}
+function formatThreadText(s, t, marked = false) {
+  const opId = threadOpId(s, t);
+  const posts = t.posts
+    .map((p, i) => {
+      const color = postColor(s, t, p, opId),
+        name = displayName(s, p),
+        id = 'ID:' + p.poster;
+      const wrap = (text) => {
+        if (!marked || !color) return text;
+        const tag = color[0] === '#' ? 'color:' + color : color;
+        return (
+          '《' +
+          tag +
+          '》' +
+          text +
+          '《/' +
+          (color[0] === '#' ? 'color' : color) +
+          '》'
+        );
+      };
+      const n = postNumber(p, i),
+        header = `${n}：${!s.showId && s.colorName ? wrap(name) : name}${p.mail ? ' [' + p.mail + ']' : ''}${s.showDate ? (marked ? ' ' : '：') + p.date : ''}${s.showId ? ' ' + wrap(id) : ''}`;
+      const text = header + '\n' + p.body;
+      return marked ? `《id:r${n}》${text}\n《id:r${n}e》` : text;
+    })
+    .join('\n\n');
+  return marked ? posts : t.title + '\n\n' + posts;
+}
+async function transform(bytes, format, decompress = false) {
+  const stream = new Blob([bytes])
+    .stream()
+    .pipeThrough(
+      new (decompress ? DecompressionStream : CompressionStream)(format)
+    );
+  const reader = stream.getReader();
+  let size = 0;
+  const chunks = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.length;
+    if (size > MAX) {
+      await reader.cancel();
+      throw new Error('保存データが大きすぎます（上限8MB）。');
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.length;
+  }
+  return out;
+}
+function b64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 8192)
+    s += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return btoa(s).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+}
+function unb64(s) {
+  if (!/^[A-Za-z0-9_-]+$/.test(s) || s.length > MAX * 1.4) fail();
+  try {
+    return Uint8Array.from(
+      atob(
+        s.replaceAll('-', '+').replaceAll('_', '/') +
+          '==='.slice((s.length + 3) % 4)
+      ),
+      (c) => c.charCodeAt(0)
+    );
+  } catch {
+    fail();
+  }
+}
+async function digest(bytes) {
+  return b64(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
+}
+async function makePayload(state) {
+  const data = validate(state),
+    check = await digest(new TextEncoder().encode(JSON.stringify(data)));
+  const raw = new TextEncoder().encode(
+    JSON.stringify({ v: 1, state: data, check })
+  );
+  if (raw.length > MAX) throw new Error('保存データが大きすぎます。');
+  const results = await Promise.all(
+    formats.map(async ([key, format]) => {
+      try {
+        new DecompressionStream(format);
+        return { key, data: await transform(raw, format) };
+      } catch {
+        return null;
+      }
+    })
+  );
+  const best = results
+    .filter(Boolean)
+    .sort((a, b) => a.data.length - b.data.length)[0];
+  if (!best)
+    throw new Error(
+      'このブラウザは圧縮保存に対応していません。最新版をご利用ください。'
+    );
+  return best.key + '=' + b64(best.data);
+}
+async function decodeHash(hash) {
+  const m = hash.match(/^#?(gz|df|dr)=([A-Za-z0-9_-]+)$/);
+  if (!m) fail();
+  const format = formats.find((f) => f[0] === m[1])[1];
+  let saved;
+  try {
+    saved = JSON.parse(
+      new TextDecoder('utf-8', { fatal: true }).decode(
+        await transform(unb64(m[2]), format, true)
+      )
+    );
+  } catch {
+    fail();
+  }
+  if (saved.v !== 1) throw new Error('未対応バージョンの保存データです。');
+  const state = validate(saved.state);
+  if (
+    saved.check !==
+    (await digest(new TextEncoder().encode(JSON.stringify(state))))
+  )
+    fail();
+  return state;
+}
+
+// Capture the clean interface once, before any editable content is rendered.
+const embedded = document.getElementById('studio-backup');
+const documentTemplate = document.documentElement.cloneNode(true);
+documentTemplate.querySelector('#studio-backup')?.remove();
+const sourceHtml = '<!doctype html>\n' + documentTemplate.outerHTML;
+function makeHtml(payload) {
+  const data = JSON.stringify({
+    app: 'thread-draft',
+    v: 2,
+    payload,
+    id: uid()
+  });
+  return sourceHtml.replace(
+    '<script id="studio-script">',
+    () =>
+      '<script type="application/json" id="studio-backup">' +
+      data +
+      '<\/script>\n<script id="studio-script">'
+  );
+}
+function backupMeta(text) {
+  const m = JSON.parse(text);
+  if (
+    m?.app !== 'thread-draft' ||
+    m.v !== 2 ||
+    !str(m.id, 100) ||
+    !m.id ||
+    !str(m.payload, MAX * 1.5)
+  )
+    fail();
+  return m;
+}
+function readImport(html) {
+  // Only read the marked JSON. Imported markup never enters the live document.
+  const block = html.match(
+    /<script type="application\/json" id="studio-backup">([^<]*)<\/script>/
+  );
+  if (block) return backupMeta(block[1]).payload;
+  const legacy = html.match(
+    /<script\s+id="thread-restore"\s+type="application\/json">([^<]*)<\/script>/
+  );
+  if (!legacy) fail();
+  const m = JSON.parse(legacy[1]);
+  if (m?.app !== 'thread-draft' || m.v !== 1 || typeof m.url !== 'string')
+    fail();
+  return new URL(m.url).hash;
+}
+
+const $ = (id) => document.getElementById(id),
+  uid = () => crypto.randomUUID(),
+  now = () => formatPostDate(new Date());
+const blank = () => ({
+  id: uid(),
+  name: '',
+  mail: '',
+  body: '',
+  date: now(),
+  poster: ''
+});
+const sample = () => {
+  const t = {
+    id: uid(),
+    title: '深夜にだけ開く喫茶店を知ってる？',
+    note: 'サンプル原稿です。自由に書き換えて、物語を始めてください。',
+    posts: [],
+    draft: blank()
+  };
+  t.posts = [
+    {
+      ...blank(),
+      body: '駅の裏路地に、夜中の二時だけ灯りがつく店がある。\n昨日、思い切って入ってみたんだけど。',
+      date: '2026/10/19(月) 02:14:08',
+      poster: 'mY8k2pQ0'
+    },
+    {
+      ...blank(),
+      body: '>>1\nあの青い扉の店？\nずっと空き店舗だと思ってた。',
+      date: '2026/10/19(月) 02:16:32',
+      poster: 'tR4n9cL1'
+    },
+    {
+      ...blank(),
+      name: '夜更かしの栞',
+      body: 'そこ、メニューに値段が書いてないんだよね。\n代わりに「忘れたいことを、ひとつ」って。',
+      date: '2026/10/19(月) 02:18:45',
+      poster: 'sH1oR1x0'
+    }
+  ];
+  return t;
+};
+let initial = sample(),
+  state = {
+    anonymous: '名無しの夜ふかし',
+    names: ['夜更かしの栞', '通りすがりの作家'],
+    threads: [initial],
+    active: initial.id,
+    showDate: true,
+    showId: true,
+    preview: false
+  },
+  db,
+  editing = null,
+  talking = false,
+  revision = 0,
+  savedRevision = 0,
+  toastTimer;
+normalizeNumbering(normalizeIdentities(state));
+const active = () => state.threads.find((t) => t.id === state.active);
+function newDraft(t, extra = {}) {
+  return {
+    ...blank(),
+    number: String(nextNumber(t)),
+    stepMax: t.draft?.stepMax ?? '1.4',
+    timeMax: t.draft?.timeMax ?? '60',
+    timeSeconds: t.draft?.timeSeconds ?? '60',
+    ...extra
+  };
+}
+function toast(text, error = false) {
+  $('toast').textContent = text;
+  $('toast').className = error ? 'error' : '';
+  $('toast').hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(
+    () => ($('toast').hidden = true),
+    error ? 10000 : 4000
+  );
+}
+function confirmAction(text, accept = '実行する', title = '操作の確認') {
+  return new Promise((resolve) => {
+    const dialog = $('confirmDialog');
+    $('confirmTitle').textContent = title;
+    $('confirmYes').textContent = accept;
+    $('confirmText').textContent = text;
+    $('confirmYes').onclick = () => {
+      dialog.close();
+      resolve(true);
+    };
+    $('confirmNo').onclick = () => {
+      dialog.close();
+      resolve(false);
+    };
+    dialog.oncancel = () => resolve(false);
+    dialog.showModal();
+  });
+}
+async function openDB() {
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open('thread-draft-studio', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('workspace');
+    r.onsuccess = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    r.onblocked = () =>
+      reject(new Error('別のタブを閉じて再読み込みしてください。'));
+  });
+}
+
+let recordKey = 'current',
+  dbVersion = null,
+  storageError = '',
+  writing = false,
+  dirtyTimer;
+function dbFailure(message) {
+  storageError = message;
+  $('saveStatus').textContent = '未保存';
+  $('saveStatus').dataset.error = '';
+  $('saveStatus').title = message;
+  toast(message, true);
+}
+function readDB() {
+  return new Promise((resolve, reject) => {
+    const req = db
+      .transaction('workspace')
+      .objectStore('workspace')
+      .get(recordKey);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+function syncSession() {
+  active().editId = editing;
+  state.editingId = editing;
+  state.talking = talking;
+  state.newNameDraft = $('newName').value;
+}
+function persist() {
+  syncSession();
+  revision++;
+  if (storageError) return;
+  $('saveStatus').textContent = '保存中…';
+  clearTimeout(dirtyTimer);
+  dirtyTimer = setTimeout(flush, 180);
+}
+async function flush() {
+  if (writing || storageError || savedRevision === revision) return;
+  writing = true;
+  const rev = revision;
+  try {
+    const snapshot = structuredClone(state),
+      version = uid();
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('workspace', 'readwrite'),
+        store = tx.objectStore('workspace');
+      const req = store.get(recordKey);
+      let conflict = false;
+      req.onsuccess = () => {
+        if ((req.result?.version ?? null) !== dbVersion) {
+          conflict = true;
+          tx.abort();
+          return;
+        }
+        store.put({ v: 1, version, state: snapshot }, recordKey);
+      };
+      tx.oncomplete = resolve;
+      tx.onabort = () =>
+        reject(
+          new Error(
+            conflict
+              ? '別のタブで更新されています。このタブの原稿は「HTML保存」で保管してください。'
+              : '自動保存に失敗しました。「HTML保存」でバックアップしてください。'
+          )
+        );
+    });
+    dbVersion = version;
+    savedRevision = rev;
+    if (revision === rev) $('saveStatus').textContent = '保存済み';
+  } catch (e) {
+    dbFailure(e.message);
+  } finally {
+    writing = false;
+    if (!storageError && savedRevision < revision) flush();
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) flush();
+});
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function action(label, title, fn) {
+  const b = el('button', '', label);
+  b.title = title;
+  b.setAttribute('aria-label', title);
+  b.onclick = fn;
+  return b;
+}
+function renderDrawSettings() {
+  const count = state.drawIds.length;
+  const rate = count ? state.drawRate + '％' : '未登録';
+  $('drawShortcut').textContent = '名無しID抽選 ' + rate;
+  $('drawSettings').textContent = count ? count + '件 ・ ' + rate + '　設定' : '＋ 抽選用IDを登録';
+}
+function readDrawIds() {
+  const lines = $('drawIds').value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  const ids = [...new Set(lines)];
+  const rate = $('drawRate').valueAsNumber;
+  let error = '';
+  if (!Number.isFinite(rate) || rate < 0 || rate > 100)
+    error = '確率は0〜100％で指定してください。';
+  else if (ids.length > DRAW_ID_LIMIT)
+    error = '登録できるIDは' + DRAW_ID_LIMIT + '件までです。';
+  else if (ids.some(id => id.length > 100))
+    error = 'IDは1件につき100文字以内で入力してください。';
+  const feedback = $('drawFeedback');
+  feedback.classList.toggle('error', !!error);
+  feedback.textContent = error || ids.length + ' / ' + DRAW_ID_LIMIT + '件' +
+    (ids.length < lines.length ? '（重複したIDは1件にまとめます）' : '');
+  $('saveDraw').disabled = !!error;
+  return error ? null : { ids, rate };
+}
+function openDrawSettings() {
+  $('drawIds').value = state.drawIds.join('\n');
+  $('drawRate').value = $('drawSlider').value = String(state.drawRate);
+  readDrawIds();
+  $('drawDialog').showModal();
+}
+$('drawSettings').onclick = $('drawShortcut').onclick = openDrawSettings;
+$('drawIds').oninput = readDrawIds;
+$('drawRate').oninput = () => {
+  if ($('drawRate').value !== '') $('drawSlider').value = $('drawRate').value;
+  readDrawIds();
+};
+$('drawSlider').oninput = () => {
+  $('drawRate').value = String(Math.round(Number($('drawSlider').value)));
+  readDrawIds();
+};
+$('generateDrawId').onclick = () => {
+  const field = $('drawIds');
+  const values = readDrawIds();
+  if (!values || values.ids.length >= DRAW_ID_LIMIT) {
+    if (values) $('drawFeedback').textContent = '登録上限の' + DRAW_ID_LIMIT + '件に達しました。';
+    return;
+  }
+  field.value = [...values.ids, randomPoster()].join('\n');
+  field.scrollTop = field.scrollHeight;
+  readDrawIds();
+};
+$('cancelDraw').onclick = () => $('drawDialog').close();
+$('drawForm').onsubmit = (event) => {
+  event.preventDefault();
+  const values = readDrawIds();
+  if (!values) return;
+  state.drawIds = values.ids;
+  state.drawRate = values.rate;
+  $('drawDialog').close();
+  renderDrawSettings();
+  showDraftAuthor();
+  persist();
+  toast('全スレッドの名無しID抽選を設定しました。');
+};
+
+function idLink(person, label) {
+  const button = action(
+    'ID:' + person.poster,
+    (label || displayName(state, person)) + 'のIDを変更（' + person.poster + '）',
+    () => openIdDialog(person)
+  );
+  button.className = 'idLink';
+  button.setAttribute('aria-haspopup', 'dialog');
+  return button;
+}
+
+function openIdDialog(selected = null) {
+  const book = collectIdentities(selected);
+  const form = $('idForm');
+  const fields = new Map();
+  const container = $('idRows');
+  container.replaceChildren();
+  if (!book.op) {
+    container.append(el('p', '', 'レス番号1の投稿者がイッチになります。'));
+    container.lastElementChild.id = 'idEmpty';
+  }
+
+  function review() {
+    const changes = new Map();
+    let total = 0;
+    for (const [row, field] of fields) {
+      const value = field.value.trim();
+      const changed = value !== row.before;
+      field.removeAttribute('aria-invalid');
+      field.closest('.idRow').classList.toggle('changed', changed);
+      if (changed) {
+        changes.set(row, value);
+        total += row.posts.length;
+      }
+    }
+    const plan = planIdChanges(book, changes);
+    if (plan.row) fields.get(plan.row).setAttribute('aria-invalid', 'true');
+    const summary = $('idSummary');
+    summary.classList.toggle('error', !!plan.error);
+    summary.textContent = plan.error || (changes.size
+      ? changes.size + '人・' + total.toLocaleString() + 'レスを変更'
+      : '変更なし');
+    $('applyIds').disabled = !!plan.error || !changes.size;
+    return plan;
+  }
+
+  for (const row of book.people) {
+    const group = el('div', 'idRow');
+    const title = row.isOp ? 'イッチ（' + row.label + '）' : row.label;
+    const label = el('label', '', title);
+    const field = el('input');
+    field.id = 'personId-' + fields.size;
+    field.maxLength = 100;
+    field.value = row.before;
+    field.placeholder = '投稿時に自動生成';
+    field.autocomplete = 'off';
+    field.spellcheck = false;
+    field.setAttribute('autocapitalize', 'off');
+    field.oninput = review;
+    label.htmlFor = field.id;
+    const detail = el('small', '', idScope(row) + ' · ' + row.posts.length + 'レス');
+    detail.id = field.id + '-scope';
+    field.setAttribute('aria-describedby', detail.id);
+    function setId(value) {
+      field.value = value;
+      review();
+      field.focus();
+      field.select();
+    }
+    const generate = action('自動生成', title + 'のIDを自動生成', () => setId(randomPoster()));
+    generate.type = 'button';
+    const reset = action(
+      row.before ? '元のID「' + row.before + '」に戻す' : '空欄に戻す',
+      title + 'のID変更を取り消す',
+      () => setId(row.before)
+    );
+    reset.className = 'restoreId';
+    reset.type = 'button';
+    const controls = el('div', 'idControls');
+    controls.append(field, generate);
+    group.append(label, detail, controls, reset);
+    container.append(group);
+    fields.set(row, field);
+  }
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    const plan = review();
+    if (plan.error || !plan.changes.size) return;
+    applyIdChanges(plan);
+    $('idDialog').close();
+    $('poster').value = active().draft.poster;
+    renderNames();
+    renderPosts();
+    renderIdColors();
+    persist();
+    toast(plan.changes.size + '人の投稿者IDを変更しました。');
+  };
+  review();
+  $('idDialog').showModal();
+  const field = fields.get(book.focused || book.people[0]);
+  if (field && (book.focused || !matchMedia('(max-width: 690px)').matches)) {
+    field.focus();
+    field.select();
+    field.scrollIntoView({ block: 'nearest' });
+  } else {
+    $('cancelIds').focus();
+  }
+}
+$('idManager').onclick = () => openIdDialog();
+$('cancelIds').onclick = () => $('idDialog').close();
+$('idDialog').onclose = () => {
+  if ($('idDialog').open) return;
+  $('idRows').replaceChildren();
+  $('idForm').onsubmit = null;
+};
+function textOfThread(marked = false) {
+  return formatThreadText(state, active(), marked);
+}
+function renderSidebar() {
+  $('threadCount').textContent = state.threads.length;
+  $('threadList').replaceChildren(
+    ...state.threads.map((t) => {
+      const b = el(
+        'button',
+        'threadItem' + (t.id === state.active ? ' active' : '')
+      );
+      b.title = t.title;
+      b.setAttribute('aria-current', t.id === state.active ? 'page' : 'false');
+      b.append(
+        el('strong', '', t.title || '無題のスレッド'),
+        el(
+          'small',
+          '',
+          `${t.posts.length} レス · ${t.posts.reduce((n, p) => n + p.body.length, 0).toLocaleString()} 文字`
+        )
+      );
+      b.onclick = () => {
+        if (t.id === state.active) return;
+        syncSession();
+        talking = false;
+        state.active = t.id;
+        editing = t.editId || null;
+        resetView();
+        render();
+        persist();
+      };
+      return b;
+    })
+  );
+}
+function renderNames() {
+  $('author').replaceChildren();
+  const option = (value, label) => {
+    const o = el('option', '', label);
+    o.value = value;
+    $('author').append(o);
+  };
+  option('', state.anonymous || '名無し');
+  const draft = active().draft;
+  const op = firstPost(active());
+  const opInfo = $('opIdentity');
+  opInfo.hidden = !op;
+  opInfo.replaceChildren();
+  if (op) {
+    opInfo.append(el('strong', '', 'イッチ（スレ主）'), idLink(op, 'イッチ'));
+    if (!op.name) option('op', 'イッチ（' + displayName(state, op) + '）');
+  }
+  for (const a of state.anonymousNames)
+    if (a.active || a.id === draft.anonId)
+      option(
+        'anon:' + a.id,
+        (a.name || '名無し') + (a.active ? '' : '（削除済み）')
+      );
+  const names = [...state.names];
+  if (draft.name && !names.includes(draft.name)) names.push(draft.name);
+  for (const n of names) option('named:' + n, op?.name === n ? n + '（イッチ）' : n);
+  showDraftAuthor();
+  const ids = new Map(state.nameIds);
+  $('nameList').replaceChildren(
+    ...state.names.map((n) => {
+      const row = el('div', 'nameRow'),
+        info = el('div', 'nameInfo');
+      info.append(
+        el('span', '', n),
+        idLink({ name: n, poster: ids.get(n) })
+      );
+      row.append(
+        info,
+        action('×', n + 'をコテハン帳から削除', () => {
+          state.names = state.names.filter((x) => x !== n);
+          renderNames();
+          persist();
+        })
+      );
+      return row;
+    })
+  );
+  $('nameCount').textContent = state.names.length;
+}
+function renderAnonymous() {
+  $('anonymousList').replaceChildren(
+    ...state.anonymousNames
+      .filter((a) => a.active)
+      .map((a) => {
+        const row = el('div', 'anonymousRow'),
+          input = el('input');
+        input.maxLength = 100;
+        input.placeholder = '名無しの名前';
+        input.value = a.name;
+        input.setAttribute('aria-label', '追加した名無しの名前');
+        input.oninput = () => {
+          a.name = input.value;
+          renderNames();
+          renderPosts();
+          persist();
+        };
+        row.append(
+          input,
+          action('×', 'この名無しの名前を削除', () => {
+            a.active = false;
+            renderAnonymous();
+            renderNames();
+            persist();
+          })
+        );
+        return row;
+      })
+  );
+}
+
+let page = 0;
+const pageSize = 40;
+function resetView() {
+  page = 0;
+  $('search').value = '';
+  $('noteBox').hidden = true;
+  $('noteToggle').setAttribute('aria-expanded', 'false');
+}
+function fold(value) {
+  return String(value).normalize('NFKC').toLocaleLowerCase('ja');
+}
+function searchedId() {
+  return $('search').value.trim().match(/^id[:：]\s*(.+)$/i)?.[1];
+}
+function results(t) {
+  const query = fold($('search').value.trim());
+  if (!query) return t.posts;
+  const id = searchedId();
+  if (id) return t.posts.filter((p) => p.poster === id);
+  return t.posts.filter((p) =>
+    [
+      p.body,
+      displayName(state, p),
+      p.poster,
+      String(p.number),
+      '>>' + p.number
+    ].some((v) => fold(v).includes(query))
+  );
+}
+function filterAuthor(post) {
+  $('search').value = 'ID:' + post.poster;
+  page = 0;
+  renderPosts();
+  $('clearFilter').focus({ preventScroll: true });
+  $('searchState').scrollIntoView({ block: 'start' });
+}
+function goToPost(n, sourceNumber) {
+  const i = active().posts.findIndex((p) => p.number === Number(n));
+  if (i < 0) return toast('レス ' + n + ' はこのスレッドにありません。', true);
+  const search = $('search').value, previousPage = page;
+  $('search').value = '';
+  page = Math.floor(i / pageSize);
+  renderPosts();
+  const target = $('res-' + Number(n));
+  if (sourceNumber && sourceNumber !== Number(n)) {
+    const back = action('レス ' + sourceNumber + ' に戻る', '参照元のレス ' + sourceNumber + ' に戻る', () => {
+      $('search').value = search;
+      page = previousPage;
+      renderPosts();
+      const source = $('res-' + sourceNumber);
+      source.focus({ preventScroll: true });
+      source.scrollIntoView({ block: 'center' });
+    });
+    back.className = 'returnPost';
+    target.querySelector('.posthead').append(back);
+  }
+  target.focus({ preventScroll: true });
+  target.scrollIntoView({ block: 'center' });
+}
+// Display and renumber exactly the same reply syntax, including full-width digits.
+const anchorPattern = /([>＞]{2}[0-9０-９]+(?:[-－,，][0-9０-９]+)*)/g;
+const anchorDigits = /[0-9０-９]+/g;
+function planInsertion(thread, number, original) {
+  const numbers = new Map();
+  for (const post of thread.posts) {
+    if (post === original || post.number < number) continue;
+    if (post.number >= NUMBER_LIMIT) throw new Error('レス番号の上限を超えるため挿入できません。');
+    numbers.set(post.number, post.number + 1);
+  }
+  const shifted = numbers.size;
+  if (original) numbers.set(original.number, number);
+
+  let anchors = 0;
+  function adjust(text) {
+    const result = text.replace(anchorPattern, token => token.replace(anchorDigits, digits => {
+      const next = numbers.get(Number(fold(digits)));
+      if (next === undefined) return digits;
+      anchors++;
+      const padded = /^[0０]/.test(digits) ? String(next).padStart(digits.length, '0') : String(next);
+      return /[０-９]/.test(digits)
+        ? padded.replace(/[0-9]/g, d => String.fromCharCode(d.charCodeAt(0) + 0xfee0))
+        : padded;
+    }));
+    if (result.length > 200000)
+      throw new Error('アンカー更新後に本文が20万文字を超えるため挿入できません。');
+    return result;
+  }
+  const edits = [];
+  for (const post of thread.posts) {
+    if (post === original) continue;
+    const body = adjust(post.body);
+    const next = numbers.get(post.number) ?? post.number;
+    if (body !== post.body || next !== post.number) edits.push({ post, body, next });
+  }
+  const incoming = adjust(thread.draft.body);
+  if (thread.composition) {
+    const draft = thread.composition;
+    const current = Number(draft.number);
+    const next = Number.isInteger(current) && current >= number && current < NUMBER_LIMIT
+      ? String(current + 1) : draft.number;
+    edits.push({ post: draft, body: adjust(draft.body), next });
+  }
+  return { edits, incoming, shifted, anchors };
+}
+function renderPosts() {
+  const t = active(),
+    opId = threadOpId(state, t),
+    matches = results(t),
+    pages = Math.max(1, Math.ceil(matches.length / pageSize));
+  page = Math.min(page, pages - 1);
+  const positions = new Map(t.posts.map((p, i) => [p.id, i]));
+  $('searchState').hidden = !$('search').value.trim();
+  $('foundCount').textContent = matches.length + ' 件の検索結果';
+  $('pager').hidden = pages === 1;
+  $('pageCount').textContent = page + 1 + ' / ' + pages;
+  $('prevPage').disabled = page === 0;
+  $('nextPage').disabled = page === pages - 1;
+  $('posts').replaceChildren(
+    ...matches.slice(page * pageSize, (page + 1) * pageSize).map((p) => {
+      const i = positions.get(p.id);
+      const n = postNumber(p, i),
+        post = el('article', 'post');
+      post.id = 'res-' + n;
+      post.tabIndex = -1;
+      const head = el('div', 'posthead'),
+        num = action(String(n).padStart(2, '0'), 'レス' + n + 'に返信', () =>
+          insertAnchor(n)
+        );
+      num.className = 'postnum';
+      const color = postColor(state, t, p);
+      const label = displayName(state, p);
+      const name = state.preview || !p.poster
+        ? el('span', '', label)
+        : action(label, label + 'と同じIDのレスを表示', () => filterAuthor(p));
+      name.className = 'postname';
+      if (!state.showId && state.colorName && color) name.style.color = color;
+      head.append(num, name);
+      if (p.mail) head.append(el('span', 'postmail', '[' + p.mail + ']'));
+      if (state.showDate) head.append(el('span', '', p.date));
+      const talk = action(
+        state.preview ? 'この投稿者で書く' : 'Talk',
+        displayName(state, p) + '（ID: ' + p.poster + '）として書き込む',
+        () => talkAs(p)
+      );
+      talk.className = 'talkButton';
+      if (state.showId) {
+        const id = state.preview ? el('span', '', 'ID:' + p.poster) : idLink(p);
+        if (color) {
+          id.style.color = color;
+          id.style.fontWeight = '600';
+        }
+        if (state.preview) {
+          head.append(id);
+        } else {
+          const identity = el('span', 'postIdentity');
+          identity.append(id, talk);
+          head.append(identity);
+        }
+      }
+      if (state.preview || !state.showId) head.append(talk);
+      const tools = el('div', 'posttools');
+      tools.append(
+        action('↑', 'レスを上へ', () => move(i, -1)),
+        action('↓', 'レスを下へ', () => move(i, 1)),
+        action('編集', 'レスを編集', () => editPost(p.id)),
+        action('×', 'レスを削除', async () => {
+          if (await confirmAction('レス ' + n + ' を削除します。')) {
+            t.posts.splice(i, 1);
+            if (editing === p.id) {
+              finishEdit(t);
+              fillDraft();
+            }
+            renderNames();
+            renderPosts();
+            renderSidebar();
+            persist();
+          }
+        })
+      );
+      tools.children[0].disabled = i === 0;
+      tools.children[1].disabled = i === t.posts.length - 1;
+      head.append(tools);
+      const body = el('div', 'postbody');
+      for (const [index, token] of p.body.split(anchorPattern).entries()) {
+        if (index % 2 === 0) {
+          body.append(document.createTextNode(token));
+          continue;
+        }
+        const parts = token.slice(2).split(/([-－,，])/);
+        for (const [part, value] of parts.entries()) {
+          if (part % 2) {
+            body.append(document.createTextNode(value));
+            continue;
+          }
+          const destination = fold(value);
+          const a = el('a', 'anchor', part === 0 ? token.slice(0, 2) + value : value);
+          a.href = '#res-' + destination;
+          a.onclick = (e) => {
+            e.preventDefault();
+            goToPost(destination, n);
+          };
+          body.append(a);
+        }
+      }
+      post.append(head, body);
+      return post;
+    })
+  );
+  $('postCount').textContent = t.posts.length + ' レス';
+  $('stats').textContent =
+    t.posts.reduce((n, p) => n + p.body.length, 0).toLocaleString() + ' 文字';
+  $('empty').hidden = matches.length > 0;
+  $('empty').textContent = t.posts.length
+    ? '一致するレスがありません。別の言葉や番号で検索できます。'
+    : 'まだレスはありません。「レスを書く」から最初の投稿をどうぞ。';
+  $('insertReply').disabled = !t.posts.length;
+}
+async function move(i, delta) {
+  const posts = active().posts;
+  if (i + delta < 0 || i + delta >= posts.length) return;
+  [posts[i], posts[i + delta]] = [posts[i + delta], posts[i]];
+  renderPosts();
+  persist();
+  toast('順序を変更しました。レス番号は保持されます。');
+}
+function fillDraft() {
+  const p = active().draft;
+  renderNames();
+  $('mail').value = p.mail;
+  $('postDate').value = p.date;
+  $('poster').value = p.poster;
+  $('body').value = p.body;
+  $('stepMax').value = p.stepMax;
+  updateNumberHint();
+  $('resNumber').value = p.number;
+  $('timeMax').value = p.timeMax;
+  $('timeSeconds').value = p.timeSeconds;
+  setTimeBounds();
+  $('draftCount').textContent = p.body.length + ' 文字';
+  $('composeTitle').textContent = editing
+    ? 'レス ' + p.number + ' を編集'
+    : 'レスを書く';
+  $('submitPost').textContent = editing ? '変更を保存' : '書き込む';
+  $('cancelEdit').hidden = !editing;
+}
+function renderIdColors() {
+  $('idColorList').replaceChildren(
+    ...state.idColors.map((entry, index) => {
+      const row = el('div', 'colorRow'),
+        id = el('input'),
+        color = el('select');
+      id.type = 'text';
+      id.maxLength = 100;
+      id.placeholder = '投稿者ID';
+      id.value = entry.id;
+      id.setAttribute('aria-label', '投稿者ID ' + (index + 1));
+      for (const [tag, label] of COLOR_TAGS) {
+        const option = el('option', '', tag + '（' + label + '）');
+        option.value = tag;
+        color.append(option);
+      }
+      if (entry.color.startsWith('#')) {
+        const old = el('option', '', '従来の色 ' + entry.color);
+        old.value = entry.color;
+        color.append(old);
+      }
+      color.value = entry.color;
+      color.setAttribute('aria-label', 'IDの色 ' + (index + 1));
+      id.oninput = () => {
+        entry.id = id.value;
+        renderPosts();
+        persist();
+      };
+      color.onchange = () => {
+        entry.color = color.value;
+        renderPosts();
+        persist();
+      };
+      row.append(
+        id,
+        color,
+        action('×', 'このIDの色を削除', () => {
+          state.idColors.splice(index, 1);
+          renderIdColors();
+          renderPosts();
+          persist();
+        })
+      );
+      return row;
+    })
+  );
+  $('colorNameLine').hidden = state.showId;
+  $('colorName').checked = state.colorName;
+}
+function render() {
+  normalizeNumbering(state);
+  renderDrawSettings();
+  $('editMode').setAttribute('aria-pressed', String(!state.preview));
+  $('previewMode').setAttribute('aria-pressed', String(state.preview));
+  const t = active();
+  $('title').value = t.title;
+  $('note').value = t.note;
+  $('anonymous').value = state.anonymous;
+  renderAnonymous();
+  $('showDate').checked = state.showDate;
+  $('showId').checked = state.showId;
+  $('highlightOpId').checked = state.highlightOpId;
+  document.body.classList.toggle('reading', state.preview);
+  $('composer').hidden = state.preview && !talking;
+  $('editMode').classList.toggle('selected', !state.preview);
+  $('previewMode').classList.toggle('selected', state.preview);
+  $('title').readOnly = state.preview;
+  $('threadNumber').textContent =
+    'THREAD ' + String(state.threads.indexOf(t) + 1).padStart(2, '0');
+  renderSidebar();
+  renderPosts();
+  fillDraft();
+  renderIdColors();
+  $('newName').value = state.newNameDraft || '';
+}
+function updateNumberHint() {
+  const value = Number($('stepMax').value),
+    hint = $('numberHint');
+  if (!Number.isFinite(value) || value <= 0 || value > STEP_LIMIT) {
+    hint.textContent =
+      'レス番号ランダム増加量は0より大きい数値を入力してください。小数も使えます。';
+    return;
+  }
+  const whole = Math.floor(value),
+    fraction = value - whole,
+    pct = (n) =>
+      ((100 * n) / value).toLocaleString('ja-JP', { maximumFractionDigits: 2 });
+  if (!fraction)
+    hint.textContent =
+      '増加量' +
+      value +
+      '：＋1〜＋' +
+      whole +
+      'が同じ確率（各約' +
+      pct(1) +
+      '%）で出ます。';
+  else if (!whole)
+    hint.textContent = '増加量' + value + '：＋1が100%で出ます。';
+  else
+    hint.textContent =
+      '増加量' +
+      value +
+      '：＋1' +
+      (whole > 1 ? '〜＋' + whole : '') +
+      'は各約' +
+      pct(1) +
+      '%、＋' +
+      (whole + 1) +
+      'は約' +
+      pct(fraction) +
+      '%で出ます。';
+  hint.textContent += ' レス番号は手入力でも指定できます。';
+}
+function setTimeBounds() {
+  const max = Number($('timeMax').value);
+  if (Number.isInteger(max) && max >= 0 && max <= TIME_SECONDS_LIMIT) {
+    $('timeSeconds').min = String(Math.ceil(max / 10));
+    $('timeSeconds').max = String(max);
+  }
+}
+function showDraftAuthor() {
+  const t = active(), draft = t.draft, op = firstPost(t);
+  const sameOp = op && !op.name && draft.poster && draft.poster.trim() === op.poster
+    && (draft.anonId || '') === (op.anonId || '');
+  if (draft.name) {
+    $('author').value = 'named:' + draft.name;
+    $('idHint').textContent = 'このコテハンのIDは全スレッドで共通です。';
+    return;
+  }
+  const anon = draft.anonId ? 'anon:' + draft.anonId : '';
+  $('author').value = sameOp ? 'op' : anon;
+  if (op && editing === op.id && !op.name && Number(draft.number) === 1) {
+    $('idHint').textContent = 'イッチのIDを変えると、このスレッドで同じIDを使う名無しにも反映します。';
+  } else if (!editing && !draft.poster.trim() && state.drawIds.length && state.drawRate > 0) {
+    $('idHint').textContent = '空欄なら' + state.drawRate + '％で登録IDを抽選します。';
+  } else if (!op && Number(draft.number) === 1) {
+    $('idHint').textContent = 'レス1がイッチになります。IDが空欄なら自動生成します。';
+  } else if (sameOp) {
+    $('idHint').textContent = 'イッチのIDを使用中です。ここでの変更はこのレスだけに反映します。';
+  } else {
+    $('idHint').textContent = '名無しのIDは、空欄にすると投稿ごとに自動生成します。';
+  }
+}
+function captureDraft(event) {
+  if (event?.target.id === 'stepMax') updateNumberHint();
+  if (event?.target.id === 'timeMax' && $('timeMax').value !== '') {
+    const max = Number($('timeMax').value);
+    if (Number.isInteger(max) && max >= 0 && max <= TIME_SECONDS_LIMIT) {
+      $('timeSeconds').value = String(randomTimeSeconds(max));
+      setTimeBounds();
+    }
+  }
+  Object.assign(active().draft, {
+    mail: $('mail').value,
+    date: $('postDate').value,
+    poster: $('poster').value,
+    body: $('body').value,
+    number: $('resNumber').value,
+    stepMax: $('stepMax').value,
+    timeMax: $('timeMax').value,
+    timeSeconds: $('timeSeconds').value
+  });
+  $('draftCount').textContent = $('body').value.length + ' 文字';
+  if (event?.target.id === 'poster' || event?.target.id === 'resNumber') showDraftAuthor();
+  persist();
+}
+async function talkAs(p) {
+  if (editing) {
+    const t = active();
+    const original = t.posts.find((post) => post.id === editing);
+    const changed = ['body', 'name', 'anonId', 'poster', 'mail', 'date', 'number']
+      .some((key) => String(t.draft[key] ?? '') !== String(original?.[key] ?? ''));
+    if (changed && !await confirmAction('編集中の変更を破棄し、この投稿者で新しいレスを書きますか？')) return;
+    finishEdit(t);
+  }
+  const draft = active().draft;
+  talking = true;
+  Object.assign(draft, {
+    id: uid(),
+    name: p.name,
+    anonId: p.anonId || '',
+    poster: p.name ? namedId(p.name) : p.poster
+  });
+  render();
+  persist();
+  $('composer').scrollIntoView({
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 'instant'
+      : 'smooth',
+    block: 'start'
+  });
+  $('body').focus({ preventScroll: true });
+}
+function insertAnchor(n) {
+  if (state.preview) {
+    state.preview = false;
+    render();
+  }
+  const body = $('body'),
+    text = '>>' + n + '\n';
+  body.setRangeText(text, body.selectionStart, body.selectionEnd, 'end');
+  body.focus();
+  captureDraft();
+}
+
+function finishEdit(t) {
+  editing = null;
+  t.editId = null;
+  t.draft = t.composition || newDraft(t);
+  delete t.composition;
+}
+async function editPost(id) {
+  const t = active();
+  if (editing === id) {
+    $('body').focus();
+    return;
+  }
+  if (
+    editing &&
+    !(await confirmAction('編集中の変更を破棄し、別のレスを編集しますか？'))
+  )
+    return;
+  if (!editing) t.composition = structuredClone(t.draft);
+  const { stepMax, timeMax, timeSeconds } = t.draft;
+  editing = id;
+  t.editId = id;
+  t.draft = {
+    ...structuredClone(t.posts.find((p) => p.id === id)),
+    stepMax,
+    timeMax,
+    timeSeconds
+  };
+  t.draft.number = String(t.draft.number);
+  state.preview = false;
+  render();
+  persist();
+  $('body').focus();
+}
+
+function download(text, name, type) {
+  const url = URL.createObjectURL(new Blob([text], { type })),
+    a = el('a');
+  a.href = url;
+  a.download = name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+const filename = () =>
+  (active().title || 'スレ帖')
+    .replace(/[<>:"/\\|?*\x00-\x1f]/g, '_')
+    .slice(0, 70);
+let exporting = false;
+async function exportHtml() {
+  if (exporting) return;
+  exporting = true;
+  try {
+    syncSession();
+    const payload = await makePayload(state);
+    download(
+      makeHtml(payload, location.href),
+      filename() + '_スレ帖.html',
+      'text/html;charset=utf-8'
+    );
+    toast('全スレッドと下書きを、単独で開けるHTMLに保存しました。');
+  } catch (e) {
+    toast(e.message, true);
+  } finally {
+    exporting = false;
+  }
+}
+$('exportBtn').onclick = exportHtml;
+$('importBtn').onclick = () => $('importFile').click();
+$('importFile').onchange = async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    if (file.size > MAX * 1.5 + sourceHtml.length)
+      throw new Error('ファイルが大きすぎます。');
+    const next = await decodeHash(readImport(await file.text(), location.href));
+    if (
+      !(await confirmAction(
+        '現在の全スレッドと設定を、HTMLの作業状態に置き換えます。必要なら先にエクスポートしてください。'
+      ))
+    )
+      return;
+    state = normalizeNumbering(normalizeIdentities(next));
+    editing =
+      state.editingId && active().posts.some((p) => p.id === state.editingId)
+        ? state.editingId
+        : null;
+    talking = !!state.talking;
+    resetView();
+    render();
+    persist();
+    await flush();
+    if (storageError)
+      toast(
+        '作業状態を読み込みました。自動保存は利用できないため「HTML保存」で保管してください。',
+        true
+      );
+    else toast('作業状態を読み込みました。');
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    e.target.value = '';
+  }
+};
+document.addEventListener('keydown', (e) => {
+  if (e.isComposing || e.keyCode === 229 || e.repeat) return;
+  if (document.querySelector('dialog[open]') || $('workspace').inert) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    exportHtml();
+  }
+  if (
+    (e.ctrlKey || e.metaKey) &&
+    e.key === 'Enter' &&
+    document.activeElement === $('body')
+  ) {
+    e.preventDefault();
+    $('submitPost').click();
+  }
+});
+$('title').oninput = (e) => {
+  active().title = e.target.value;
+  renderSidebar();
+  persist();
+};
+$('note').oninput = (e) => {
+  active().note = e.target.value;
+  persist();
+};
+for (const id of [
+  'mail',
+  'postDate',
+  'poster',
+  'body',
+  'stepMax',
+  'resNumber',
+  'timeMax',
+  'timeSeconds'
+])
+  $(id).addEventListener('input', captureDraft);
+$('author').onchange = () => {
+  const value = $('author').value,
+    name = value.startsWith('named:') ? value.slice(6) : '';
+  const t = active(), op = value === 'op' ? firstPost(t) : null;
+  t.draft.name = name;
+  t.draft.anonId = op?.anonId || (value.startsWith('anon:') ? value.slice(5) : '');
+  $('poster').value = name ? namedId(name) : op?.poster || '';
+  captureDraft();
+  showDraftAuthor();
+};
+$('addAnonymous').onclick = () => {
+  if (state.anonymousNames.length >= 200)
+    return toast('追加できる名無しの名前は200件までです。', true);
+  state.anonymousNames.push({ id: uid(), name: '', active: true });
+  renderAnonymous();
+  $('anonymousList').lastElementChild.querySelector('input').focus();
+  persist();
+};
+$('anonymous').oninput = (e) => {
+  state.anonymous = e.target.value;
+  renderNames();
+  renderPosts();
+  persist();
+};
+for (const id of ['showDate', 'showId', 'highlightOpId', 'colorName'])
+  $(id).onchange = (e) => {
+    state[id] = e.target.checked;
+    renderIdColors();
+    renderPosts();
+    persist();
+  };
+$('addIdColor').onclick = () => {
+  if (state.idColors.length >= 200)
+    return toast('IDの色は200件まで登録できます。', true);
+  state.idColors.push({ id: '', color: 'red' });
+  renderIdColors();
+  $('idColorList').lastElementChild.querySelector('input').focus();
+  persist();
+};
+$('newName').oninput = () => persist();
+$('nameForm').onsubmit = (e) => {
+  e.preventDefault();
+  const n = $('newName').value.trim();
+  if (!n) return;
+  if (state.names.includes(n))
+    return toast('そのコテハンは登録済みです。', true);
+  if (state.names.length >= 200)
+    return toast('コテハンは200件まで登録できます。', true);
+  state.names.push(n);
+  namedId(n);
+  $('newName').value = '';
+  renderNames();
+  persist();
+};
+$('newThread').onclick = () => {
+  if (state.threads.length >= 200)
+    return toast('スレッドは200件までです。', true);
+  const t = {
+    id: uid(),
+    title: '無題のスレッド',
+    note: '',
+    posts: [],
+    draft: blank()
+  };
+  syncSession();
+  state.threads.push(t);
+  state.active = t.id;
+  resetView();
+  editing = null;
+  talking = false;
+  state.preview = false;
+  render();
+  persist();
+  $('title').focus();
+  $('title').select();
+};
+$('deleteThread').onclick = async () => {
+  if (
+    !(await confirmAction(
+      '「' +
+        active().title +
+        '」と書きかけを削除します。この操作は取り消せません。'
+    ))
+  )
+    return;
+  state.threads = state.threads.filter((t) => t.id !== state.active);
+  if (!state.threads.length)
+    state.threads.push({
+      id: uid(),
+      title: '無題のスレッド',
+      note: '',
+      posts: [],
+      draft: blank()
+    });
+  state.active = state.threads[0].id;
+  editing = active().editId || null;
+  talking = false;
+  resetView();
+  render();
+  persist();
+};
+function fieldError(id, message) {
+  const field = $(id);
+  if (field.closest('#advanced')) $('advanced').open = true;
+  field.focus();
+  toast(message, true);
+}
+$('submitPost').onclick = async () => {
+  if (document.querySelector('dialog[open]')) return;
+  const t = active(),
+    number = Number($('resNumber').value),
+    step = Number($('stepMax').value),
+    timeMax = Number($('timeMax').value),
+    timeSeconds = Number($('timeSeconds').value);
+  if (!t.draft.body.trim()) {
+    $('body').focus();
+    return toast('本文を入力してください。', true);
+  }
+  if (!Number.isInteger(number) || number < 1 || number > NUMBER_LIMIT)
+    return fieldError(
+      'resNumber',
+      'レス番号は1〜' + NUMBER_LIMIT + 'の整数を入力してください。',
+      true
+    );
+  if (!Number.isFinite(step) || step <= 0 || step > STEP_LIMIT) {
+    return fieldError(
+      'stepMax',
+      'レス番号ランダム増加量は0より大きく' +
+        STEP_LIMIT +
+        '以下の数値を入力してください（小数可）。',
+      true
+    );
+  }
+  if (
+    $('timeMax').value === '' ||
+    !Number.isInteger(timeMax) ||
+    timeMax < 0 ||
+    timeMax > TIME_SECONDS_LIMIT
+  )
+    return fieldError(
+      'timeMax',
+      '日時番号ランダム増加量は0〜' +
+        TIME_SECONDS_LIMIT +
+        'の整数を入力してください。',
+      true
+    );
+  if (
+    $('timeSeconds').value === '' ||
+    !Number.isInteger(timeSeconds) ||
+    timeSeconds < 0 ||
+    timeSeconds > TIME_SECONDS_LIMIT
+  )
+    return fieldError(
+      'timeSeconds',
+      '日時増加量（秒数）は0〜' +
+        TIME_SECONDS_LIMIT +
+        'の整数を入力してください。',
+      true
+    );
+  if (timeSeconds < Math.ceil(timeMax / 10) || timeSeconds > timeMax)
+    return fieldError(
+      'timeSeconds',
+      '日時増加量（秒数）は' +
+        Math.ceil(timeMax / 10) +
+        '〜' +
+        timeMax +
+        '秒で入力してください。',
+      true
+    );
+  if (!editing && t.posts.length >= 10000)
+    return toast('1スレッドは10,000レスまでです。', true);
+  const postDate = t.draft.date.trim() || now();
+  let followingDate;
+  try {
+    followingDate = advancePostDate(postDate, timeSeconds);
+  } catch (e) {
+    $('advanced').open = true;
+    $('postDate').focus();
+    return toast(e.message, true);
+  }
+  const index = editing ? t.posts.findIndex((post) => post.id === editing) : -1;
+  if (editing && index < 0) return toast('編集するレスが見つかりません。', true);
+  const original = t.posts[index];
+  const occupied = t.posts.findIndex(post => post.number === number && post.id !== editing);
+  let insertion = null;
+  let position = t.posts.length;
+  if (occupied !== -1) {
+    try {
+      insertion = planInsertion(t, number, original);
+    } catch (error) {
+      return fieldError('resNumber', error.message);
+    }
+    const question = 'レス番号 ' + number + ' は使用中です。' +
+      (original ? '編集中のレスをこの位置に移動しますか？' : 'この位置に挿入しますか？') +
+      '\n\n' + number + '番以降の' + insertion.shifted + '件を1つずつ繰り下げ、' +
+      '参照先が変わるアンカー' + insertion.anchors + 'か所を更新します。';
+    if (!await confirmAction(question, '挿入する', 'レスの挿入')) return;
+    position = occupied - (original && index < occupied ? 1 : 0);
+  }
+  const name = t.draft.name;
+  const changesOp = !name && number === 1 && original?.number === 1 && !original.name;
+  const currentId = name ? namedId(name) : (changesOp ? original.poster : '');
+  let poster = t.draft.poster.trim();
+  if (!poster) {
+    if (name) poster = currentId;
+    else if (editing) poster = randomPoster();
+    else poster = drawAnonymousId(state, t, position);
+  }
+  if ((name || changesOp) && currentId !== poster) {
+    const book = collectIdentities(name ? { name } : original);
+    const row = book.focused;
+    const plan = planIdChanges(book, new Map([[row, poster]]));
+    if (plan.error) return fieldError('poster', plan.error);
+    if (row.posts.length && !await confirmAction(
+      idScope(row) + '（' + row.posts.length + 'レス）のIDを「' +
+      currentId + '」から「' + poster + '」に変更しますか？'
+    )) return;
+    applyIdChanges(plan);
+  }
+  const p = {
+    ...t.draft,
+    id: editing || uid(),
+    body: insertion ? insertion.incoming : t.draft.body,
+    number,
+    date: postDate,
+    poster
+  };
+  delete p.stepMax;
+  delete p.timeMax;
+  delete p.timeSeconds;
+  // All confirmations have succeeded. Apply the prepared edits in one turn.
+  if (insertion) {
+    for (const { post, body, next } of insertion.edits) {
+      post.number = next;
+      post.body = body;
+    }
+    if (original) t.posts.splice(index, 1);
+    t.posts.splice(position, 0, p);
+    $('search').value = '';
+    page = Math.floor(position / pageSize);
+  }
+  if (editing) {
+    if (!insertion) t.posts[index] = p;
+    finishEdit(t);
+    render();
+    persist();
+    toast('変更を保存しました。');
+    return;
+  }
+  if (!insertion) t.posts.push(p);
+  state.recentPosts.push([t.id, p.id]);
+  if (state.recentPosts.length > HISTORY_LIMIT) state.recentPosts.shift();
+  $('search').value = '';
+  page = Math.floor(position / pageSize);
+  t.draft = newDraft(t, {
+    number: String(nextNumber(t, step)),
+    stepMax: String(step),
+    timeMax: String(timeMax),
+    timeSeconds: String(randomTimeSeconds(timeMax)),
+    date: followingDate,
+    name: p.name,
+    anonId: p.anonId || '',
+    mail: p.mail,
+    poster: p.name ? p.poster : ''
+  });
+  render();
+  persist();
+  if (insertion) {
+    $('res-' + number).focus();
+    toast('レス ' + number + ' を挿入し、アンカー' + insertion.anchors + 'か所を更新しました。');
+  } else {
+    $('body').focus();
+    toast('レス ' + number + ' を書き込みました。');
+  }
+};
+$('cancelEdit').onclick = () => {
+  finishEdit(active());
+  fillDraft();
+  persist();
+  toast('下書きに戻りました。');
+};
+$('insertReply').onclick = () =>
+  insertAnchor(
+    active().posts.length
+      ? postNumber(active().posts.at(-1), active().posts.length - 1)
+      : 1
+  );
+$('editMode').onclick = () => {
+  state.preview = false;
+  talking = false;
+  render();
+  persist();
+};
+$('previewMode').onclick = () => {
+  state.preview = true;
+  talking = false;
+  render();
+  persist();
+};
+async function copyThread(marked = false) {
+  if (marked && !active().posts.length) {
+    toast('コピーするレスがありません。', true);
+    return;
+  }
+  const text = textOfThread(marked);
+  try {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const previous = document.activeElement,
+        field = el('textarea', 'clipboardFallback');
+      field.value = text;
+      field.readOnly = true;
+      document.body.append(field);
+      field.select();
+      let copied = false;
+      try {
+        copied = document.execCommand('copy');
+      } finally {
+        field.remove();
+        previous?.focus({ preventScroll: true });
+      }
+      if (!copied) throw new Error('copy');
+    }
+    toast(
+      marked
+        ? '各レスを《id:r番号》〜《id:r番号e》で囲んでコピーしました。'
+        : '原稿をコピーしました。'
+    );
+  } catch {
+    toast(
+      'コピーできませんでした。ブラウザのクリップボード権限を確認してください。',
+      true
+    );
+  }
+}
+$('copyText').onclick = () => copyThread();
+$('copyRanges').onclick = () => copyThread(true);
+$('txtExport').onclick = () =>
+  download(textOfThread(), filename() + '.txt', 'text/plain;charset=utf-8');
+window.addEventListener('beforeunload', (e) => {
+  if (savedRevision < revision) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+
+$('search').oninput = () => {
+  page = 0;
+  renderPosts();
+};
+$('clearFilter').onclick = () => {
+  $('search').value = '';
+  page = 0;
+  renderPosts();
+  $('search').focus();
+};
+for (const [id, change] of [
+  ['prevPage', -1],
+  ['nextPage', 1]
+])
+  $(id).onclick = () => {
+    page += change;
+    renderPosts();
+    document.querySelector('.postbar').scrollIntoView({ block: 'start' });
+    $('search').focus({ preventScroll: true });
+  };
+$('noteToggle').onclick = () => {
+  const box = $('noteBox');
+  box.hidden = !box.hidden;
+  $('noteToggle').setAttribute('aria-expanded', String(!box.hidden));
+  if (!box.hidden) $('note').focus();
+};
+$('goCompose').onclick = () => {
+  if (state.preview) {
+    state.preview = false;
+    talking = false;
+    render();
+    persist();
+  }
+  $('body').focus();
+};
+function restore(next) {
+  state = normalizeNumbering(normalizeIdentities(validate(next)));
+  const t = active();
+  const id = t.editId || state.editingId;
+  editing = t.posts.some((p) => p.id === id) ? id : null;
+  talking = !!state.talking;
+  $('newName').value = state.newNameDraft || '';
+}
+async function start() {
+  $('importBtn').disabled = $('exportBtn').disabled = true;
+  let stored = null,
+    backup = null;
+  if (embedded) {
+    try {
+      backup = backupMeta(embedded.textContent);
+      recordKey = 'backup:' + backup.id;
+    } catch {
+      dbFailure(
+        'バックアップ情報を読み取れません。元の保存ファイルを確認してください。'
+      );
+    }
+  }
+  try {
+    if (!storageError) {
+      db = await openDB();
+      stored = await readDB();
+      dbVersion = stored?.version ?? null;
+      if (stored) {
+        if (stored.v !== 1) fail();
+        restore(stored.state);
+      }
+    }
+  } catch (e) {
+    dbFailure('自動保存を読み込めません。原稿は「HTML保存」で保管できます。');
+  }
+  if (backup && !stored) {
+    try {
+      restore(await decodeHash(backup.payload));
+    } catch {
+      dbFailure(
+        'バックアップの原稿を復元できません。元ファイルを確認してください。'
+      );
+    }
+  }
+  if (/^#(?:gz|df|dr)=/.test(location.hash)) {
+    try {
+      const restored = await decodeHash(location.hash);
+      if (
+        !stored ||
+        (await confirmAction(
+          '保存HTMLから全スレッドと設定を復元しますか？ 現在の作業状態を置き換えます。'
+        ))
+      ) {
+        restore(restored);
+        stored = null;
+      }
+    } catch {
+      toast('復元データを読み取れませんでした。', true);
+    }
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+  render();
+  $('workspace').inert = false;
+  $('importBtn').disabled = $('exportBtn').disabled = false;
+  if (!storageError) {
+    if (stored) $('saveStatus').textContent = '保存済み';
+    else persist();
+  }
+}
+$('settingsPanel').open = !matchMedia('(max-width:960px)').matches;
+
+start();
+</script>
+<script>(function(){function c(){var b=a.contentDocument||(a.contentWindow&&a.contentWindow.document);if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'a6d681d3af7bd3fe',t:'MTc5Nzg1MjEyNw=='};var l=window.parent.location,o;try{o=new URL(l.origin).origin}catch(e){try{o=new URL(new URL(l.href).origin).origin}catch(e){o=''}}var u='/cdn-cgi/challenge-platform/scripts/jsd/main.js?ray=a6d681d3af7bd3fe',a=document.createElement('script');a.src=o?new URL(u,o).href:u;document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body></html>
